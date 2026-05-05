@@ -14,13 +14,13 @@ class LEVEL2_API ALevel2Weapon : public AActor
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
+
 	ALevel2Weapon();
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons")
 	USkeletalMeshComponent* WeaponMesh;
 
 protected:
-	// Called when the game starts or when spawned
+	
 	virtual void BeginPlay() override;
 
 public:	

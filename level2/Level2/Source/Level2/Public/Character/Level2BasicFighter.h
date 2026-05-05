@@ -28,15 +28,15 @@ protected:
 	virtual void BeginPlay() override;
 
 	virtual void PossessedBy(AController* NewController) override;
-	// GAS 的核心组件：能力激活、GameplayEffect、Tag 管理都走这里。
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
 	ULevel2AbilitySystemComponent* Level2AbilitySystemComponent;
 
-	// AttributeSet 负责保存数值属性，如生命、怒气、攻击、防御等。
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
 	ULevel2AttributeSet* Level2AttributeSet;
 
-	// Motion Warping 常用于让角色在攻击/处决等动画期间精准对齐到目标位置。
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MotionWarping")
 	UMotionWarpingComponent* MotionWarpingComponent;
 
