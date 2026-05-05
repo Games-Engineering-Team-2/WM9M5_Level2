@@ -1,0 +1,52 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "AbilitySystem/AbilitySystem/Level2GameplayAbility.h"
+#include "AbilitySystem/Level2AttributeSet.h"
+#include "AbilitySystem/Level2AbilitySystemComponent.h"
+#include "Level2GameplayTags.h"
+void ULevel2GameplayAbility::OnGiveAbility(const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilitySpec& Spec)
+{
+	Super::OnGiveAbility(ActorInfo, Spec);
+	// 如果这个能力配置成 OnGiven，那么它刚被授予时就立即尝试激活。
+	if (AbilityActivationPolicy == ELevel2AbilityActivationPolicy::OnGiven)
+	{
+		if (ActorInfo && !Spec.IsActive()) {
+			ActorInfo->AbilitySystemComponent->TryActivateAbility(Spec.Handle);
+		}
+
+	}
+}
+
+void ULevel2GameplayAbility::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+{
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+	// 对于 OnGiven 类型的能力，结束后顺手把自己从 ASC 上清掉。
+	// 这意味着它更像“一次性能力”。
+	if (AbilityActivationPolicy == ELevel2AbilityActivationPolicy::OnGiven)
+	{
+		if (ActorInfo) {
+			ActorInfo->AbilitySystemComponent->ClearAbility(Handle);
+		}
+	}
+}
+
+ULevel2AbilitySystemComponent* ULevel2GameplayAbility::GetLevel2AbilitySystemComponentFromActorInfo() const
+{
+	return Cast<ULevel2AbilitySystemComponent>(CurrentActorInfo->AbilitySystemComponent);
+}
+
+FActiveGameplayEffectHandle ULevel2GameplayAbility::NativeApplyEffectSpecHandleToTarget(AActor* TargetActor, const FGameplayEffectSpecHandle& InSpecHandle)
+{
+	return FActiveGameplayEffectHandle();
+}
+
+FActiveGameplayEffectHandle ULevel2GameplayAbility::BP_ApplyEffectSpecHandleToTarget(AActor* TargetActor, const FGameplayEffectSpecHandle& InSpecHandle, bool success)
+{
+	return FActiveGameplayEffectHandle();
+}
+
+void ULevel2GameplayAbility::ApplyGameplayEffectSpecHandleToHitResults(const FGameplayEffectSpecHandle& InSpecHandle, const TArray<FHitResult>& InHitResults)
+{
+}
+
