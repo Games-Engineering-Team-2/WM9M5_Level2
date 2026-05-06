@@ -18,7 +18,8 @@ public class Level2 : ModuleRules
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
-            "MotionWarping", "AnimGraphRuntime"
+            "MotionWarping", "AnimGraphRuntime",
+            "AIModule", "NavigationSystem"   // 敌人 AI 用 / Required for enemy AI
         });
 	}
 }

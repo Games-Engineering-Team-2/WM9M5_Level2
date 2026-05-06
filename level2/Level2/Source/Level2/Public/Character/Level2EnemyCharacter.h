@@ -7,16 +7,16 @@
 #include "Level2EnemyCharacter.generated.h"
 
 /**
- * 
+ *
  */
 UCLASS()
 class LEVEL2_API ALevel2EnemyCharacter : public ALevel2BasicFighter
 {
 	GENERATED_BODY()
 public:
-	//ALevel2EnemyCharacter();
+	ALevel2EnemyCharacter();
 	//virtual BeginPlay() override;
 private:
 	//virtual void InitializerAttributes() override;
-	
+
 };
