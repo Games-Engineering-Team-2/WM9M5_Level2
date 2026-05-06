@@ -23,7 +23,8 @@ class LEVEL2_API ALevel2HeroCharacter : public ALevel2BasicFighter
 public:
 	ALevel2HeroCharacter();
 
-	
+	UFUNCTION(BlueprintPure, Category = "Weapon")
+	ALevel2HeroWeapon* GetCurrentWeapon();
 
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")

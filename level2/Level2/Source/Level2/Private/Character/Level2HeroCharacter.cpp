@@ -13,7 +13,7 @@
 #include "Level2GameplayTags.h"
 #include "Weapon/Level2HeroWeapon.h"
 #include "AbilitySystem/Level2AttributeSet.h"
-
+#include "AbilitySystem/Level2WeaponAttributeSwet.h"
 namespace
 {
 	UEnhancedInputLocalPlayerSubsystem* GetHeroInputSubsystem(const APawn* Pawn)
@@ -115,6 +115,11 @@ ALevel2HeroCharacter::ALevel2HeroCharacter()
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
 	GetCharacterMovement()->MaxWalkSpeed = 400.f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
+}
+
+ALevel2HeroWeapon* ALevel2HeroCharacter::GetCurrentWeapon()
+{
+	return CurrentWeapon;
 }
 
 void ALevel2HeroCharacter::InitializerAttributes()
@@ -233,11 +238,13 @@ void ALevel2HeroCharacter::BeginPlay()
 	if (PrimaryWeapon)
 	{
 		CurrentPrimaryWeapon = GetWorld()->SpawnActor<ALevel2HeroWeapon>(PrimaryWeapon);
+		CurrentPrimaryWeapon->SetWeaponOwnerCharacter(this);
 	}
 
 	if (SecondaryWeapon)
 	{
 		CurrentSecondaryWeapon = GetWorld()->SpawnActor<ALevel2HeroWeapon>(SecondaryWeapon);
+		CurrentSecondaryWeapon->SetWeaponOwnerCharacter(this);
 	}
 
 	if (CurrentPrimaryWeapon)
@@ -281,25 +288,26 @@ void ALevel2HeroCharacter::EquipWeapon(ALevel2HeroWeapon* WeaponToEquip)
 
 	AddWeaponInputMappingContext(CurrentWeapon);
 	GrantWeaponAbilities(CurrentWeapon);
-	if (CurrentWeapon == CurrentPrimaryWeapon) {
+	
 
-		float Value = Level2AbilitySystemComponent->GetNumericAttribute(ULevel2AttributeSet::GetWeaponOneCurrentAmmonAttribute());
+		
+		float Value = CurrentWeapon->GetAbilitySystemComponent()->GetNumericAttribute(ULevel2WeaponAttributeSwet::GetCurrentAmmonAttribute());
 		if (Value <= 0) {
 			AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmo);
 		}
 		else {
 			RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
 		}
-	}
-	else {
-		float Value = Level2AbilitySystemComponent->GetNumericAttribute(ULevel2AttributeSet::GetWeaponTwoCurrentAmmonAttribute());
-		if (Value <= 0) {
-			AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmo);
+
+		float AmmunitionValue = CurrentWeapon->GetAbilitySystemComponent()->GetNumericAttribute(ULevel2WeaponAttributeSwet::GetReadyAmmunitionAttribute());
+		if (AmmunitionValue <= 0) {
+			AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmunition);
 		}
 		else {
-			RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
+			RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmunition);
 		}
-	}
+	
+	
 }
 
 FTransform ALevel2HeroCharacter::GetShotPosition()

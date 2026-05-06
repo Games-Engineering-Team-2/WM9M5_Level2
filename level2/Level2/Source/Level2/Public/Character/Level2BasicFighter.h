@@ -40,6 +40,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "StartupEffect")
 	virtual void InitializerAttributes() ;
 
+	
+
+
 
 protected:
 	// Called when the game starts or when spawned

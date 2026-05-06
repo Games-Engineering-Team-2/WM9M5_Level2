@@ -9,31 +9,14 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 {
 	Super::PostGameplayEffectExecute(Data);
 
-	 float CurrentAmmoValue = GetWeaponOneCurrentAmmon();
+	
 	const float CurrentHealthValue = GetCurrentHealth();
 	const float CurrentDamageValue = GetDamageTaken();
-	const float CurrentWeaponOneAmmonValue = GetWeaponOneCurrentAmmon();
-	const float CurrentWeaponOneLoadAmmunitionValue = GetWeaponOneLoadAmmunition();
-	const float CurrentWeaponOneReadyAmmonValue = GetWeaponOneNewAmmon();
+
 
 	ALevel2BasicFighter* OwningActor = Cast<ALevel2BasicFighter>(GetOwningActor());
 
-	if (CurrentWeaponOneReadyAmmonValue > 0.f) {
-		if (CurrentWeaponOneReadyAmmonValue <= CurrentWeaponOneLoadAmmunitionValue|| CurrentWeaponOneLoadAmmunitionValue + CurrentWeaponOneAmmonValue>= CurrentWeaponOneReadyAmmonValue)
-		{
-			float ShouldReduceAmmon = CurrentWeaponOneReadyAmmonValue - CurrentWeaponOneAmmonValue;
-			SetWeaponOneCurrentAmmon(CurrentWeaponOneReadyAmmonValue);
-			SetWeaponOneLoadAmmunition(CurrentWeaponOneLoadAmmunitionValue - ShouldReduceAmmon);
-			SetWeaponOneNewAmmon(0.f);
-		}
-		else
-		{
-			SetWeaponOneCurrentAmmon(CurrentWeaponOneAmmonValue + CurrentWeaponOneLoadAmmunitionValue);
-			SetWeaponOneLoadAmmunition(0.f);
-			SetWeaponOneNewAmmon(0.f);
-		}
-		CurrentAmmoValue = GetWeaponOneCurrentAmmon();
-	}
+
 	
 
 
@@ -50,23 +33,7 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 		return;
 	}
 
-	if (CurrentAmmoValue <= 0.f)
-	{
-		OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmo);
-	}
-	else
-	{
-		OwningActor->RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
-	}
 	
-	if (CurrentWeaponOneLoadAmmunitionValue <= 0.f)
-	{
-		OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmunition);
-	}
-	else
-	{
-		OwningActor->RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmunition);
-	}
 	
 	
 }

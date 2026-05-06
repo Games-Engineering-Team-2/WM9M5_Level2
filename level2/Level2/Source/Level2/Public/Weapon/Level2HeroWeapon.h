@@ -14,6 +14,7 @@ class LEVEL2_API ALevel2HeroWeapon : public ALevel2Weapon
 {
 	GENERATED_BODY()
 public:
+
 	UFUNCTION(BlueprintCallable)
 	void SetWeaponActive(bool _active);
 
