@@ -18,6 +18,21 @@ class LEVEL2_API ALevel2EnemyCharacter : public ALevel2BasicFighter
 public:
 	ALevel2EnemyCharacter();
 
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	float GetMaxHealth() const { return MaxHealth; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	float GetAttackRange() const { return AttackRange; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	float GetAttackDamage() const { return AttackDamage; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	float GetAttackCooldown() const { return AttackCooldown; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	TSubclassOf<ALevel2BasicProjectile> GetProjectileClass() const { return ProjectileClass; }
+
 protected:
 	virtual void BeginPlay() override;
 
