@@ -7,6 +7,7 @@
 #include "Level2EnemyCharacter.generated.h"
 
 class ALevel2BasicProjectile;
+class ULevel2DataAssets_EnemyStartUpDat;
 
 /**
  *
@@ -32,6 +33,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	TSubclassOf<ALevel2BasicProjectile> GetProjectileClass() const { return ProjectileClass; }
+
+	UFUNCTION(BlueprintCallable, Category = "Enemy")
+	void EndSelf();
 
 protected:
 	virtual void BeginPlay() override;
@@ -63,4 +67,7 @@ protected:
 	// 投射物类，远程攻击 BTTask 用 / Projectile class for ranged attack BTTask
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Combat")
 	TSubclassOf<ALevel2BasicProjectile> ProjectileClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|CharacterData")
+	TSoftObjectPtr<ULevel2DataAssets_EnemyStartUpDat> EnemyStartUpData;
 };

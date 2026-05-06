@@ -26,13 +26,15 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 		SetCurrentHealth(CurrentHealthValue - CurrentDamageValue);
 		if (CurrentHealthValue <= 0.f) {
 			UE_LOG(LogTemp, Warning, TEXT("Enemy Dead"));
+			OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Shared_Status_Dead);
 		}
 	}
 	if (!OwningActor)
 	{
 		return;
 	}
-
+	
+	
 	
 	
 	

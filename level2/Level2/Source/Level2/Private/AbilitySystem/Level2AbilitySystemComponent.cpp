@@ -37,7 +37,7 @@ void ULevel2AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& In
 
 void ULevel2AbilitySystemComponent::OnAbilityInputReleased(const FGameplayTag& InInputTag)
 {
-	if (!InInputTag.IsValid() || !InInputTag.MatchesTag(Level2GameplayTags::InputTag_MustBeHeld))
+	if (!InInputTag.IsValid() || !InInputTag.MatchesTag(Level2GameplayTags::InputTag_MustBeHeld) || !InInputTag.MatchesTag(Level2GameplayTags::InputTag_Shot) )
 	{
 		return;
 	}

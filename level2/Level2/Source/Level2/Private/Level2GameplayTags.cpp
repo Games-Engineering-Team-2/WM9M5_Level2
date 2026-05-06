@@ -34,5 +34,13 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Equip_CurrentWeapon, "Weapon.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Reload, "Weapon.Ability.Reload");
 
+	//shared ability tags
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Death, "Shared.Ability.Death");
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_HitReact, "Shared.Ability.HitReact");
+	
 
+	//Shared status tags
+	
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_Dead, "Shared.Status.Dead");
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_HitReact, "Shared.Status.HitReact");
 }

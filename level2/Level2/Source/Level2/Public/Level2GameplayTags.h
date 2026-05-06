@@ -26,6 +26,16 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Reload);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Shot);
 
+	//shared ability tags
+
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Ability_Death);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Ability_HitReact);
+
+	//Shared status tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_Dead);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_HitReact);
+
+
 
 	
 	//players ability tags

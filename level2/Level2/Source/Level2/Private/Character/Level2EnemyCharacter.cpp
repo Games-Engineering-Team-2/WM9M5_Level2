@@ -3,6 +3,7 @@
 
 #include "Character/Level2EnemyCharacter.h"
 #include "AI/EnemyAIController.h"
+#include "DataAssets/StartUpData/Level2DataAssets_EnemyStartUpDat.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 ALevel2EnemyCharacter::ALevel2EnemyCharacter()
@@ -11,9 +12,28 @@ ALevel2EnemyCharacter::ALevel2EnemyCharacter()
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }
 
+void ALevel2EnemyCharacter::EndSelf()
+{
+	if (IsPendingKillPending())
+	{
+		return;
+	}
+
+	SetActorEnableCollision(false);
+	SetLifeSpan(0.01f);
+}
+
 void ALevel2EnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (!EnemyStartUpData.IsNull() && Level2AbilitySystemComponent)
+	{
+		if (ULevel2DataAssets_EnemyStartUpDat* LoadedData = EnemyStartUpData.LoadSynchronous())
+		{
+			LoadedData->GiveToAbilitySystemComponent(Level2AbilitySystemComponent);
+		}
+	}
 
 	// Apply size scale to the whole actor (capsule + mesh)
 	if (!FMath::IsNearlyEqual(MeshScale, 1.f))
