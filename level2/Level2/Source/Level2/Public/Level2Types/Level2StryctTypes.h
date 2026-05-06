@@ -50,4 +50,8 @@ struct FLevel2HeroWeaponData
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TSoftObjectPtr<UTexture2D> SoftWeaponIconTexture;
+
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TArray<TSubclassOf<ULevel2HeroGameplayAbility> >AbilityWeaponSelf;
 };

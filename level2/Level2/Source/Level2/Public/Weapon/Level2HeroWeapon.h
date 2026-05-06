@@ -14,6 +14,7 @@ class LEVEL2_API ALevel2HeroWeapon : public ALevel2Weapon
 {
 	GENERATED_BODY()
 public:
+	
 
 	UFUNCTION(BlueprintCallable)
 	void SetWeaponActive(bool _active);
@@ -32,7 +33,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void ClearGrantedAbilitySpecHandles();
 
-private:
+	UFUNCTION(BlueprintCallable)
+	void GrantWeaponAbilities();
 
+private:
+	virtual void BeginPlay() override;
 	TArray<FGameplayAbilitySpecHandle> GrantedAbilitySpecHandles;
+
 };

@@ -21,6 +21,9 @@ class LEVEL2_API ALevel2Weapon : public AActor, public IAbilitySystemInterface
 public:	
 
 	ALevel2Weapon();
+
+	UFUNCTION(BlueprintCallable)
+	void DebugPrintWeaponAbilities();
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	void SetWeaponOwnerCharacter(ALevel2BasicFighter* InOwnerCharacter);
 

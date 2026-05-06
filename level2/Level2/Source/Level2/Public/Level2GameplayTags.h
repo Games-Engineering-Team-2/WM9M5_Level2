@@ -20,6 +20,13 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_Equiped);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_EmptyAmmo);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_EmptyAmmunition);
+
+	//player event tag
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Equip_CurrentWeapon);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Reload);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Shot);
+
+
 	
 	//players ability tags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Ability_Equip_MSG);
@@ -27,6 +34,10 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Ability_Shot);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Ability_Equip_CurrentWeapon);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Ability_Reload);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Ability_Reload);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Ability_Shot);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Ability_Equip_CurrentWeapon);
+
 
 
 }

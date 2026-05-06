@@ -4,6 +4,22 @@
 #include "Character/Level2BasicFighter.h"
 #include "GameplayEffectTypes.h"
 
+void ALevel2Weapon::DebugPrintWeaponAbilities()
+{
+	if (!Level2AbilitySystemComponent)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Weapon ASC is null"));
+		return;
+	}
+	UE_LOG(LogTemp, Warning, TEXT("Weapon ASC is valid"));
+	for (const FGameplayAbilitySpec& Spec : Level2AbilitySystemComponent->GetActivatableAbilities())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Weapon Ability: %s"),
+			*GetNameSafe(Spec.Ability));
+	}
+}
+
+
 ALevel2Weapon::ALevel2Weapon()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -40,6 +56,7 @@ void ALevel2Weapon::BeginPlay()
 	}
 
 	InitializerAttributes();
+	//DebugPrintWeaponAbilities();
 }
 
 void ALevel2Weapon::InitializerAttributes()
