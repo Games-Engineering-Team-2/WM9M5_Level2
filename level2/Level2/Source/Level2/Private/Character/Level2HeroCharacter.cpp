@@ -1,7 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-
-#include "Character/Level2HeroCharacter.h"
+﻿#include "Character/Level2HeroCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
@@ -12,8 +9,30 @@
 #include "Components/Input/Level2InputComponent.h"
 #include "AbilitySystem/Level2AbilitySystemComponent.h"
 #include "EnhancedInputComponent.h"
+#include "GameplayEffectTypes.h"
 #include "Level2GameplayTags.h"
 #include "Weapon/Level2HeroWeapon.h"
+#include "AbilitySystem/Level2AttributeSet.h"
+
+namespace
+{
+	UEnhancedInputLocalPlayerSubsystem* GetHeroInputSubsystem(const APawn* Pawn)
+	{
+		if (!Pawn)
+		{
+			return nullptr;
+		}
+
+		const APlayerController* PlayerController = Cast<APlayerController>(Pawn->GetController());
+		if (!PlayerController)
+		{
+			return nullptr;
+		}
+
+		ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
+		return LocalPlayer ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer) : nullptr;
+	}
+}
 
 
 template<class UserObject, typename CallbackFunc>
@@ -89,7 +108,7 @@ ALevel2HeroCharacter::ALevel2HeroCharacter()
 	FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
 	FollowCamera->bUsePawnControlRotation = false;
 	*/
-	
+
 	bUseControllerRotationYaw = true;
 
 	GetCharacterMovement()->bOrientRotationToMovement = true;
@@ -98,11 +117,30 @@ ALevel2HeroCharacter::ALevel2HeroCharacter()
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 }
 
+void ALevel2HeroCharacter::InitializerAttributes()
+{
+	if (!Level2AbilitySystemComponent || !DefaultAttributeEffect)
+	{
+		return;
+	}
+
+	FGameplayEffectContextHandle EffectContext = Level2AbilitySystemComponent->MakeEffectContext();
+
+	EffectContext.AddSourceObject(this);
+
+	FGameplayEffectSpecHandle SpecHandle = Level2AbilitySystemComponent->MakeOutgoingSpec(DefaultAttributeEffect, 1.0f, EffectContext);
+
+	if (SpecHandle.IsValid())
+	{
+		Level2AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+	}
+}
+
 void ALevel2HeroCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
-	// 主角在被玩家控制时，把开局 DataAsset 里的能力/效果发到 ASC 上。
+
 	if (!CharacterStartUpData.IsNull())
 	{
 		if (ULevel2DataAssets_StartUpData* LoadedData = CharacterStartUpData.LoadSynchronous())
@@ -119,22 +157,22 @@ void ALevel2HeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 
 	if (!InputConfigDataAsset)
 	{
-		UE_LOG(LogTemp, Error, TEXT("InputConfigDataAsset is null on %s"), *GetName());
+		//UE_LOG(LogTemp, Error, TEXT("InputConfigDataAsset is null on %s"), *GetName());
 		return;
 	}
 
 
-	// Enhanced Input 的映射上下文需要加到 LocalPlayer 子系统里。
+
 	ULocalPlayer* LocalPlayer = GetController<APlayerController>()->GetLocalPlayer();
 	UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
 	check(Subsystem);
 
 	Subsystem->AddMappingContext(InputConfigDataAsset->DefultMappingContext, 0);
 
-	// 自定义输入组件内部会根据 DataAsset 里配置的 Tag 查找 InputAction。
+
 	UEnhancedInputComponent* EnhancedInputComponent = CastChecked<UEnhancedInputComponent >(PlayerInputComponent);
 
-	// 原生输入: 直接绑定到 C++ 函数。
+
 	BindNativeInputAction(EnhancedInputComponent, InputConfigDataAsset, Level2GameplayTags::InputTag_Move, ETriggerEvent::Triggered, this, &ThisClass::Input_Move);
 	BindNativeInputAction(EnhancedInputComponent, InputConfigDataAsset, Level2GameplayTags::InputTag_Look, ETriggerEvent::Triggered, this, &ThisClass::Input_Look);
 	BindAbilityInputAction(EnhancedInputComponent, InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
@@ -142,20 +180,19 @@ void ALevel2HeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 
 void ALevel2HeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
 {
-	// Enhanced Input 的 Move 输入一般是二维向量:
-	// X 表示左右，Y 表示前后。
+
 	const FVector2D MovementVector = InputActionValue.Get<FVector2D>();
 
-	// 只取控制器的 Yaw，让角色在地面平面内移动。
+
 	const FRotator MovementRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
 
 	if (MovementVector.Y != 0.f) {
-		// 把“前方单位向量”旋转到当前相机朝向下，再作为真实前进方向。
+
 		const FVector ForwardDirection = MovementRotation.RotateVector(FVector::ForwardVector);
 		AddMovementInput(ForwardDirection, MovementVector.Y);
 	}
 	if (MovementVector.X != 0.f) {
-		// 同理，得到相机视角下的右方向。
+
 		const FVector RightDirection = MovementRotation.RotateVector(FVector::RightVector);
 		AddMovementInput(RightDirection, MovementVector.X);
 	}
@@ -163,8 +200,7 @@ void ALevel2HeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
 
 void ALevel2HeroCharacter::Input_Look(const FInputActionValue& InputActionValue)
 {
-	// Look 输入也是二维向量:
-	// X 控制左右看，Y 控制上下看。
+
 	const FVector2D LoolAxisVector = InputActionValue.Get<FVector2D>();
 
 	if (LoolAxisVector.X != 0.f) {
@@ -177,7 +213,7 @@ void ALevel2HeroCharacter::Input_Look(const FInputActionValue& InputActionValue)
 
 void ALevel2HeroCharacter::Input_AbilityInputPressed(FGameplayTag InInputTag)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Input_AbilityInputPressed: %s"), *InInputTag.ToString());
+	//UE_LOG(LogTemp, Warning, TEXT("Input_AbilityInputPressed: %s"), *InInputTag.ToString());
 	Level2AbilitySystemComponent->OnAbilityInputPressed(InInputTag);
 }
 
@@ -194,11 +230,144 @@ void ALevel2HeroCharacter::BeginPlay()
 	FollowCamera->SetRelativeLocation(FVector::ZeroVector);
 	FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
 
+	if (PrimaryWeapon)
+	{
+		CurrentPrimaryWeapon = GetWorld()->SpawnActor<ALevel2HeroWeapon>(PrimaryWeapon);
+	}
+
+	if (SecondaryWeapon)
+	{
+		CurrentSecondaryWeapon = GetWorld()->SpawnActor<ALevel2HeroWeapon>(SecondaryWeapon);
+	}
+
+	if (CurrentPrimaryWeapon)
+	{
+		CurrentPrimaryWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
+	}
+
+	if (CurrentSecondaryWeapon)
+	{
+		CurrentSecondaryWeapon->SetWeaponActive(false);
+	}
+
+	EquipWeapon(CurrentPrimaryWeapon);
+	//InitializerAttributes();
+	RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
 }
 
 void ALevel2HeroCharacter::EquipWeapon(ALevel2HeroWeapon* WeaponToEquip)
 {
-	CurrentWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Camera_FP"));
+	if (!WeaponToEquip)
+	{
+		return;
+	}
 
+	if (CurrentWeapon == WeaponToEquip)
+	{
+		return;
+	}
+
+	if (CurrentWeapon && CurrentWeapon != WeaponToEquip)
+	{
+		RemoveWeaponInputMappingContext(CurrentWeapon);
+		RemoveWeaponAbilities(CurrentWeapon);
+		CurrentWeapon->SetWeaponActive(false);
+		CurrentWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
+	}
+
+	CurrentWeapon = WeaponToEquip;
+	CurrentWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
+	CurrentWeapon->SetWeaponActive(true);
+
+	AddWeaponInputMappingContext(CurrentWeapon);
+	GrantWeaponAbilities(CurrentWeapon);
+	if (CurrentWeapon == CurrentPrimaryWeapon) {
+
+		float Value = Level2AbilitySystemComponent->GetNumericAttribute(ULevel2AttributeSet::GetWeaponOneCurrentAmmonAttribute());
+		if (Value <= 0) {
+			AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmo);
+		}
+		else {
+			RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
+		}
+	}
+	else {
+		float Value = Level2AbilitySystemComponent->GetNumericAttribute(ULevel2AttributeSet::GetWeaponTwoCurrentAmmonAttribute());
+		if (Value <= 0) {
+			AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyAmmo);
+		}
+		else {
+			RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
+		}
+	}
 }
 
+FTransform ALevel2HeroCharacter::GetShotPosition()
+{
+	 FVector CameraLocation =FollowCamera->GetComponentLocation();
+
+	 FVector Forward =FollowCamera->GetForwardVector();
+
+	// 前方100单位
+	 FVector SpawnLocation =CameraLocation + Forward * 100.f;
+
+	 FRotator SpawnRotation =FollowCamera->GetComponentRotation();
+
+	return FTransform(SpawnRotation, SpawnLocation);
+}
+
+
+
+void ALevel2HeroCharacter::AddWeaponInputMappingContext(ALevel2HeroWeapon* WeaponToAdd, int32 MappingPriority)
+{
+	if (!WeaponToAdd)
+	{
+		return;
+	}
+
+	UInputMappingContext* WeaponMappingContext = WeaponToAdd->HeroWeaponData.WeaponInputMappingContext;
+	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = GetHeroInputSubsystem(this);
+	if (InputSubsystem && WeaponMappingContext)
+	{
+		InputSubsystem->AddMappingContext(WeaponMappingContext, MappingPriority);
+	}
+}
+
+void ALevel2HeroCharacter::RemoveWeaponInputMappingContext(ALevel2HeroWeapon* WeaponToRemove)
+{
+	if (!WeaponToRemove)
+	{
+		return;
+	}
+
+	UInputMappingContext* WeaponMappingContext = WeaponToRemove->HeroWeaponData.WeaponInputMappingContext;
+	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = GetHeroInputSubsystem(this);
+	if (InputSubsystem && WeaponMappingContext)
+	{
+		InputSubsystem->RemoveMappingContext(WeaponMappingContext);
+	}
+}
+
+void ALevel2HeroCharacter::GrantWeaponAbilities(ALevel2HeroWeapon* WeaponToGrant)
+{
+	if (!WeaponToGrant || !Level2AbilitySystemComponent)
+	{
+		return;
+	}
+
+	TArray<FGameplayAbilitySpecHandle> GrantedSpecHandles;
+	Level2AbilitySystemComponent->GrantHeroWeaponAbilities(WeaponToGrant->HeroWeaponData.DefaultWeaponAbilities, 1, GrantedSpecHandles);
+	WeaponToGrant->AssignGrantedAbilitySpecHandles(GrantedSpecHandles);
+}
+
+void ALevel2HeroCharacter::RemoveWeaponAbilities(ALevel2HeroWeapon* WeaponToRemove)
+{
+	if (!WeaponToRemove || !Level2AbilitySystemComponent)
+	{
+		return;
+	}
+
+	TArray<FGameplayAbilitySpecHandle> SpecHandlesToRemove = WeaponToRemove->GetGrantedAbilitySpecHandles();
+	Level2AbilitySystemComponent->RemovedGrantedHeroWeaponAbilities(SpecHandlesToRemove);
+	WeaponToRemove->ClearGrantedAbilitySpecHandles();
+}

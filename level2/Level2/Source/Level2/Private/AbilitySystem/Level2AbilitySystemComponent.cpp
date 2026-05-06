@@ -10,27 +10,27 @@ void ULevel2AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& In
 
 	if (!InInputTag.IsValid())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("OnAbilityInputPressed: invalid input tag"));
+		//UE_LOG(LogTemp, Warning, TEXT("OnAbilityInputPressed: invalid input tag"));
 		return;
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("OnAbilityInputPressed: %s"), *InInputTag.ToString());
+	//UE_LOG(LogTemp, Warning, TEXT("OnAbilityInputPressed: %s"), *InInputTag.ToString());
 
 	for (const FGameplayAbilitySpec& AbilitySpec : GetActivatableAbilities())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Checking spec: %s"),
-			*GetNameSafe(AbilitySpec.Ability));
+		//UE_LOG(LogTemp, Warning, TEXT("Checking spec: %s"),
+			//*GetNameSafe(AbilitySpec.Ability));
 
 		if (!AbilitySpec.DynamicAbilityTags.HasTagExact(InInputTag))
 		{
 			continue;
 		}
 
-		UE_LOG(LogTemp, Warning, TEXT("Matched spec with tag %s, trying activate"), *InInputTag.ToString());
+		//UE_LOG(LogTemp, Warning, TEXT("Matched spec with tag %s, trying activate"), *InInputTag.ToString());
 
 		const bool bActivated = TryActivateAbility(AbilitySpec.Handle);
 
-		UE_LOG(LogTemp, Warning, TEXT("TryActivateAbility result: %s"), bActivated ? TEXT("true") : TEXT("false"));
+		//UE_LOG(LogTemp, Warning, TEXT("TryActivateAbility result: %s"), bActivated ? TEXT("true") : TEXT("false"));
 	}
 }
 
@@ -78,7 +78,7 @@ void ULevel2AbilitySystemComponent::GrantHeroWeaponAbilities(const TArray<FLevel
 
 void ULevel2AbilitySystemComponent::RemovedGrantedHeroWeaponAbilities(UPARAM(ref)TArray<FGameplayAbilitySpecHandle>& InSpecHandlesToRemove)
 {
-	UE_LOG(LogTemp, Warning, TEXT("RemovedGrantedHeroWeaponAbilities called. Handles Num: %d"), InSpecHandlesToRemove.Num());
+	//UE_LOG(LogTemp, Warning, TEXT("RemovedGrantedHeroWeaponAbilities called. Handles Num: %d"), InSpecHandlesToRemove.Num());
 
 	if (InSpecHandlesToRemove.IsEmpty())
 	{

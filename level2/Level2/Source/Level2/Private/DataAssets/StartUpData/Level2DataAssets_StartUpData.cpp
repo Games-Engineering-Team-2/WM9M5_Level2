@@ -1,14 +1,15 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
-#include "abilitysystem/Level2AbilitySystemComponent.h"
-#include "Abilitysystem/AbilitySystem/Level2GameplayAbility.h"
-#include "DataAssets//StartUpData/Level2DataAssets_StartUpData.h"
+#include "DataAssets/StartUpData/Level2DataAssets_StartUpData.h"
+
+#include "AbilitySystem/Level2AbilitySystemComponent.h"
+#include "AbilitySystem/AbilitySystem/Level2GameplayAbility.h"
 
 void ULevel2DataAssets_StartUpData::GiveToAbilitySystemComponent(ULevel2AbilitySystemComponent* InASCToGive, int32 ApplyLevel)
 {
 	check(InASCToGive);
 
-	// ÏÈÊÚÓè¡°¸øÁË¾Í¼¤»î¡±µÄÄÜÁ¦£¬ÔÙÊÚÓèµÈ´ý´¥·¢µÄ·´Ó¦ÐÍÄÜÁ¦¡£
+	// å…ˆæŽˆäºˆâ€œç»™äº†å°±æ¿€æ´»â€çš„èƒ½åŠ›ï¼Œå†æŽˆäºˆç­‰å¾…è§¦å‘çš„ååº”åž‹èƒ½åŠ›ã€‚
 	GrantAbilities(ActivateOnGivenAbilities, InASCToGive, ApplyLevel);
 	GrantAbilities(ReactiveAbilities, InASCToGive, ApplyLevel);
 
@@ -18,7 +19,7 @@ void ULevel2DataAssets_StartUpData::GiveToAbilitySystemComponent(ULevel2AbilityS
 		{
 			if (!EffectClass) continue;
 
-			// ÕâÀïÊ¹ÓÃ GE µÄ CDO ×÷ÎªÄ£°å£¬Ó¦ÓÃµ½ ASC ×Ô¼ºÉíÉÏ¡£
+			// è¿™é‡Œä½¿ç”¨ GE çš„ CDO ä½œä¸ºæ¨¡æ¿ï¼Œåº”ç”¨åˆ° ASC è‡ªå·±èº«ä¸Šã€‚
 			UGameplayEffect* EffectCDO = EffectClass->GetDefaultObject<UGameplayEffect>();
 
 			InASCToGive->ApplyGameplayEffectToSelf(
@@ -40,12 +41,13 @@ void ULevel2DataAssets_StartUpData::GrantAbilities(const TArray<TSubclassOf<ULev
 	{
 		if (!Ability) continue;
 
-		// AbilitySpec ÊÇ¡°°ÑÄ³¸ö Ability ÀàÊÚÓè¸øÄ³¸ö ASC Ê±¡±µÄÔËÐÐÊ±ÃèÊö¡£
+		// AbilitySpec æ˜¯â€œæŠŠæŸä¸ª Ability ç±»æŽˆäºˆç»™æŸä¸ª ASC æ—¶â€çš„è¿è¡Œæ—¶æè¿°ã€‚
 		FGameplayAbilitySpec AbilitySpec(Ability);
 		AbilitySpec.SourceObject = InASCToGive->GetAvatarActor();
 		AbilitySpec.Level = ApplyLevel;
 
-		// ÕæÕý°ÑÄÜÁ¦¼ÓÈë ASC µÄ¿É¼¤»îÄÜÁ¦ÁÐ±í¡£
+		// çœŸæ­£æŠŠèƒ½åŠ›åŠ å…¥ ASC çš„å¯æ¿€æ´»èƒ½åŠ›åˆ—è¡¨ã€‚
 		InASCToGive->GiveAbility(AbilitySpec);
 	}
 }
+

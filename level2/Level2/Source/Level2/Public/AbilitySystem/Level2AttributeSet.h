@@ -51,6 +51,11 @@ public:
 	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponOneMaxAmmon)
 
 		UPROPERTY(BlueprintReadOnly, Category = "Ammo")
+	FGameplayAttributeData WeaponOneNewAmmon;
+	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponOneNewAmmon)
+
+
+		UPROPERTY(BlueprintReadOnly, Category = "Ammo")
 	FGameplayAttributeData WeaponTwoCurrentAmmon;
 	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponTwoCurrentAmmon)
 
@@ -62,7 +67,9 @@ public:
 	FGameplayAttributeData WeaponTwoLoadAmmunition;
 	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponTwoLoadAmmunition)
 
-
+		UPROPERTY(BlueprintReadOnly, Category = "Ammo")
+	FGameplayAttributeData WeaponTwoNewAmmon;
+	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponTwoNewAmmon)
 
 
 };

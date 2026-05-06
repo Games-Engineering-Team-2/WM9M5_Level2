@@ -21,14 +21,14 @@ ALevel2BasicFighter::ALevel2BasicFighter()
 
 UAbilitySystemComponent* ALevel2BasicFighter::GetAbilitySystemComponent() const
 {
-	return nullptr;
+	return Level2AbilitySystemComponent;
 }
 
 // Called when the game starts or when spawned
 void ALevel2BasicFighter::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	InitializerAttributes();
 }
 
 void ALevel2BasicFighter::PossessedBy(AController* NewController)
@@ -49,6 +49,59 @@ void ALevel2BasicFighter::PossessedBy(AController* NewController)
 
 
 
+
+void ALevel2BasicFighter::AddGameplayTagToActorIfNone(FGameplayTag TagToAdd)
+{
+	if (Level2AbilitySystemComponent) {
+		if(!Level2AbilitySystemComponent->HasMatchingGameplayTag(TagToAdd))
+		{
+			Level2AbilitySystemComponent->AddLooseGameplayTag(TagToAdd);
+		}
+		
+	}
+}
+
+void ALevel2BasicFighter::RemoveGameplayTagFromActorIfFound(FGameplayTag TagToRemove)
+{
+	if (Level2AbilitySystemComponent) {
+		if (Level2AbilitySystemComponent->HasMatchingGameplayTag(TagToRemove))
+		{
+			Level2AbilitySystemComponent->RemoveLooseGameplayTag(TagToRemove);
+		}
+
+	}
+}
+
+bool ALevel2BasicFighter::DoesActorHaveTag(FGameplayTag TagToCheck)
+{
+	if (Level2AbilitySystemComponent) {
+		if (Level2AbilitySystemComponent->HasMatchingGameplayTag(TagToCheck))
+		{
+			return true;
+		}
+
+	}
+	return false;
+}
+
+void ALevel2BasicFighter::InitializerAttributes()
+{
+	if (!Level2AbilitySystemComponent || !DefaultAttributeEffect)
+	{
+		return;
+	}
+
+	FGameplayEffectContextHandle EffectContext = Level2AbilitySystemComponent->MakeEffectContext();
+
+	EffectContext.AddSourceObject(this);
+
+	FGameplayEffectSpecHandle SpecHandle = Level2AbilitySystemComponent->MakeOutgoingSpec(DefaultAttributeEffect, 1.0f, EffectContext);
+
+	if (SpecHandle.IsValid())
+	{
+		Level2AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+	}
+}
 
 // Called to bind functionality to input
 void ALevel2BasicFighter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
