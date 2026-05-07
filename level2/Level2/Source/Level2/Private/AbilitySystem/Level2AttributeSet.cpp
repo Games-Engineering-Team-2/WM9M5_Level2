@@ -22,6 +22,8 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 
 	if (CurrentDamageValue > 0.f)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Enemy be damage"));
+
 		SetDamageTaken(0.f);
 		SetCurrentHealth(CurrentHealthValue - CurrentDamageValue);
 		if (CurrentHealthValue <= 0.f) {
