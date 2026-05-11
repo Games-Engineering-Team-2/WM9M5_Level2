@@ -28,6 +28,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_MSG, "Player.Ability.EquipMSG");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Unequip_MSG, "Player.Ability.UnequipMSG");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Shot, "Player.Ability.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Dartle, "Player.Ability.Dartle");
+	
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_CurrentWeapon, "Player.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Reload, "Player.Ability.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Shot, "Weapon.Ability.Shot");
