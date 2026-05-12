@@ -5,6 +5,7 @@
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
 #include "UObject/ConstructorHelpers.h"
+#include"Character/Level2HeroCharacter.h"
 
 const FName AEnemyAIController::TargetActorKey = TEXT("TargetActor");
 
@@ -83,6 +84,10 @@ void AEnemyAIController::Tick(float DeltaTime)
 void AEnemyAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
 	if (!Actor)
+	{
+		return;
+	}
+	if (!Actor->IsA<ALevel2HeroCharacter>())
 	{
 		return;
 	}
