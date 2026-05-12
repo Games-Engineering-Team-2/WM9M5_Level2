@@ -14,6 +14,8 @@
 #include "Weapon/Level2HeroWeapon.h"
 #include "AbilitySystem/Level2AttributeSet.h"
 #include "AbilitySystem/Level2WeaponAttributeSwet.h"
+#include "UI/Level2CrosshairWidget.h"
+#include "Blueprint/UserWidget.h"
 namespace
 {
 	UEnhancedInputLocalPlayerSubsystem* GetHeroInputSubsystem(const APawn* Pawn)
@@ -209,6 +211,11 @@ void ALevel2HeroCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	if (!CrosshairWidgetInstance)
+	{
+		CreateCrosshairWidget();
+	}
+
 	if (!Controller)
 	{
 		return;
@@ -281,14 +288,16 @@ void ALevel2HeroCharacter::RecoverViewInput()
 	bRecoverViewInput = true;
 }
 
-void ALevel2HeroCharacter::RegisterShotFired()
+void ALevel2HeroCharacter::RegisterShotFired(int32 ShotCount)
 {
-	++ShotsFired;
+	ShotsFired += FMath::Max(ShotCount, 0);
+	UpdateCrosshairWidgetSpread();
 }
 
 void ALevel2HeroCharacter::ResetShotsFired()
 {
 	ShotsFired = 0;
+	UpdateCrosshairWidgetSpread();
 }
 
 float ALevel2HeroCharacter::GetCurrentBulletSpreadOffset() const
@@ -354,6 +363,8 @@ void ALevel2HeroCharacter::BeginPlay()
 	EquipWeapon(CurrentPrimaryWeapon);
 	//InitializerAttributes();
 	RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyAmmo);
+	CreateCrosshairWidget();
+	UpdateCrosshairWidgetSpread();
 }
 
 void ALevel2HeroCharacter::EquipWeapon(ALevel2HeroWeapon* WeaponToEquip)
@@ -498,4 +509,32 @@ void ALevel2HeroCharacter::RemoveWeaponAbilities(ALevel2HeroWeapon* WeaponToRemo
 	TArray<FGameplayAbilitySpecHandle> SpecHandlesToRemove = WeaponToRemove->GetGrantedAbilitySpecHandles();
 	Level2AbilitySystemComponent->RemovedGrantedHeroWeaponAbilities(SpecHandlesToRemove);
 	WeaponToRemove->ClearGrantedAbilitySpecHandles();
+}
+
+void ALevel2HeroCharacter::CreateCrosshairWidget()
+{
+	if (CrosshairWidgetInstance || !CrosshairWidgetClass)
+	{
+		return;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!PlayerController || !PlayerController->IsLocalController())
+	{
+		return;
+	}
+
+	CrosshairWidgetInstance = CreateWidget<ULevel2CrosshairWidget>(PlayerController, CrosshairWidgetClass);
+	if (CrosshairWidgetInstance)
+	{
+		CrosshairWidgetInstance->AddToViewport();
+	}
+}
+
+void ALevel2HeroCharacter::UpdateCrosshairWidgetSpread()
+{
+	if (CrosshairWidgetInstance)
+	{
+		CrosshairWidgetInstance->UpdateCrosshairSpread(GetCurrentBulletSpreadOffset());
+	}
 }

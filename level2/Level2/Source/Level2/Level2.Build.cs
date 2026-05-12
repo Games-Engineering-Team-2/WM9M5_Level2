@@ -14,12 +14,21 @@ public class Level2 : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"InputCore",
+			"UMG",
 			"EnhancedInput",
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
-            "MotionWarping", "AnimGraphRuntime",
-            "AIModule", "NavigationSystem"   // 敌人 AI 用 / Required for enemy AI
-        });
+			"MotionWarping",
+			"AnimGraphRuntime",
+			"AIModule",
+			"NavigationSystem"
+		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"Slate",
+			"SlateCore"
+		});
 	}
 }

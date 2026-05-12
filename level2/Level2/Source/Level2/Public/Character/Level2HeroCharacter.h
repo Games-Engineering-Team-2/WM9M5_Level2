@@ -13,6 +13,7 @@ class UInputMappingContext;
 class UInputAction;
 class UGameplayEffect;
 class ALevel2HeroWeapon;
+class ULevel2CrosshairWidget;
 /**
  *
  */
@@ -64,7 +65,7 @@ public:
 	void RecoverViewInput();
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
-	void RegisterShotFired();
+	void RegisterShotFired(int32 ShotCount = 1);
 
 	UFUNCTION(BlueprintCallable, Category = "Weapon")
 	void ResetShotsFired();
@@ -74,6 +75,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Weapon")
 	float GetCurrentBulletSpreadOffset() const;
+
+	UFUNCTION(BlueprintPure, Category = "UI")
+	ULevel2CrosshairWidget* GetCrosshairWidget() const { return CrosshairWidgetInstance; }
 
 protected:
 	virtual void InitializerAttributes() override;
@@ -114,6 +118,8 @@ private:
 	void RemoveWeaponInputMappingContext(ALevel2HeroWeapon* WeaponToRemove);
 	void GrantWeaponAbilities(ALevel2HeroWeapon* WeaponToGrant);
 	void RemoveWeaponAbilities(ALevel2HeroWeapon* WeaponToRemove);
+	void CreateCrosshairWidget();
+	void UpdateCrosshairWidgetSpread();
 
 	UPROPERTY(EditDefaultsOnly, Category = "View")
 	float ViewOffsetInterpSpeed = 18.0f;
@@ -129,6 +135,12 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Spread", meta = (AllowPrivateAccess = "true"))
 	float MaxBulletSpreadOffset = 2.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<ULevel2CrosshairWidget> CrosshairWidgetClass;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "UI", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<ULevel2CrosshairWidget> CrosshairWidgetInstance = nullptr;
 
 	float TargetViewYawOffset = 0.0f;
 	float TargetViewPitchOffset = 0.0f;

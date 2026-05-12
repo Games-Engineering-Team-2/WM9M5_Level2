@@ -1,0 +1,37 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Level2CrosshairWidget.generated.h"
+
+UCLASS(Blueprintable)
+class LEVEL2_API ULevel2CrosshairWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category = "Crosshair")
+	void UpdateCrosshairSpread(float InSpreadOffset);
+
+	UFUNCTION(BlueprintPure, Category = "Crosshair")
+	float GetCurrentSpreadOffset() const { return CurrentSpreadOffset; }
+
+	UFUNCTION(BlueprintPure, Category = "Crosshair")
+	float GetTargetSpreadOffset() const { return TargetSpreadOffset; }
+
+protected:
+	virtual void NativeConstruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Crosshair")
+	float CurrentSpreadOffset = 0.0f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Crosshair")
+	float TargetSpreadOffset = 0.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Crosshair")
+	float SpreadInterpSpeed = 14.0f;
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair")
+	void OnCrosshairSpreadUpdated(float InSpreadOffset);
+};
