@@ -87,6 +87,8 @@ void BindAbilityInputAction(
 ALevel2HeroCharacter::ALevel2HeroCharacter()
 {
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(GetMesh(), TEXT("Camera_FP"));
@@ -201,6 +203,98 @@ void ALevel2HeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
 		const FVector RightDirection = MovementRotation.RotateVector(FVector::RightVector);
 		AddMovementInput(RightDirection, MovementVector.X);
 	}
+}
+
+void ALevel2HeroCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (!Controller)
+	{
+		return;
+	}
+
+	CurrentViewYawOffset = FMath::FInterpTo(CurrentViewYawOffset, TargetViewYawOffset, DeltaSeconds, ViewOffsetInterpSpeed);
+	CurrentViewPitchOffset = FMath::FInterpTo(CurrentViewPitchOffset, TargetViewPitchOffset, DeltaSeconds, ViewOffsetInterpSpeed);
+
+	const float DeltaYaw = CurrentViewYawOffset - AppliedViewYawOffset;
+	const float DeltaPitch = CurrentViewPitchOffset - AppliedViewPitchOffset;
+
+	if (!FMath::IsNearlyZero(DeltaYaw))
+	{
+		AddControllerYawInput(DeltaYaw);
+		AppliedViewYawOffset = CurrentViewYawOffset;
+	}
+
+	if (!FMath::IsNearlyZero(DeltaPitch))
+	{
+		AddControllerPitchInput(DeltaPitch);
+		AppliedViewPitchOffset = CurrentViewPitchOffset;
+	}
+
+	if (bRecoverViewInput)
+	{
+		TargetViewYawOffset = FMath::FInterpTo(TargetViewYawOffset, 0.0f, DeltaSeconds, ViewOffsetRecoverySpeed);
+		TargetViewPitchOffset = FMath::FInterpTo(TargetViewPitchOffset, 0.0f, DeltaSeconds, ViewOffsetRecoverySpeed);
+
+		if (FMath::IsNearlyZero(TargetViewYawOffset, KINDA_SMALL_NUMBER)
+			&& FMath::IsNearlyZero(TargetViewPitchOffset, KINDA_SMALL_NUMBER)
+			&& FMath::IsNearlyZero(CurrentViewYawOffset, KINDA_SMALL_NUMBER)
+			&& FMath::IsNearlyZero(CurrentViewPitchOffset, KINDA_SMALL_NUMBER))
+		{
+			TargetViewYawOffset = 0.0f;
+			TargetViewPitchOffset = 0.0f;
+			CurrentViewYawOffset = 0.0f;
+			CurrentViewPitchOffset = 0.0f;
+			AppliedViewYawOffset = 0.0f;
+			AppliedViewPitchOffset = 0.0f;
+			bRecoverViewInput = false;
+		}
+	}
+}
+
+void ALevel2HeroCharacter::AddYawViewInput(float ScaleValue)
+{
+	if (FMath::IsNearlyZero(ScaleValue))
+	{
+		return;
+	}
+
+	bRecoverViewInput = false;
+	TargetViewYawOffset += ScaleValue;
+}
+
+void ALevel2HeroCharacter::AddPitchViewInput(float ScaleValue)
+{
+	if (FMath::IsNearlyZero(ScaleValue))
+	{
+		return;
+	}
+
+	bRecoverViewInput = false;
+	TargetViewPitchOffset += ScaleValue;
+}
+
+void ALevel2HeroCharacter::RecoverViewInput()
+{
+	ResetShotsFired();
+	bRecoverViewInput = true;
+}
+
+void ALevel2HeroCharacter::RegisterShotFired()
+{
+	++ShotsFired;
+}
+
+void ALevel2HeroCharacter::ResetShotsFired()
+{
+	ShotsFired = 0;
+}
+
+float ALevel2HeroCharacter::GetCurrentBulletSpreadOffset() const
+{
+	const float SpreadOffset = BaseBulletSpreadOffset + (ShotsFired * BulletSpreadIncreasePerShot);
+	return FMath::Min(SpreadOffset, MaxBulletSpreadOffset);
 }
 
 void ALevel2HeroCharacter::Input_Look(const FInputActionValue& InputActionValue)
@@ -354,6 +448,32 @@ void ALevel2HeroCharacter::RemoveWeaponInputMappingContext(ALevel2HeroWeapon* We
 	{
 		InputSubsystem->RemoveMappingContext(WeaponMappingContext);
 	}
+}
+FVector ALevel2HeroCharacter::GetTargetLocation(float TraceDistance) const
+{
+	if (!FollowCamera)
+	{
+		return GetActorLocation();
+	}
+
+	const FVector TraceStart = FollowCamera->GetComponentLocation();
+	const FVector TraceEnd = TraceStart + (FollowCamera->GetForwardVector() * TraceDistance);
+
+	FHitResult HitResult;
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(HeroTargetTrace), false, this);
+	QueryParams.AddIgnoredActor(this);
+
+	if (CurrentWeapon)
+	{
+		QueryParams.AddIgnoredActor(CurrentWeapon);
+	}
+
+	if (GetWorld() && GetWorld()->LineTraceSingleByChannel(HitResult, TraceStart, TraceEnd, ECC_Visibility, QueryParams))
+	{
+		return HitResult.ImpactPoint;
+	}
+
+	return TraceEnd;
 }
 
 void ALevel2HeroCharacter::GrantWeaponAbilities(ALevel2HeroWeapon* WeaponToGrant)

@@ -17,6 +17,8 @@ namespace Level2GameplayTags {
 	//STATUS TAG
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Equiped, "Player.Status.Equiped");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyAmmo, "Player.Status.EmptyAmmo");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Reloading, "Player.Status.Reloading");
+	
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyAmmunition, "Player.Status.EmptyAmmunition");
 
 	//player event tag
@@ -36,6 +38,9 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Equip_CurrentWeapon, "Weapon.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Reload, "Weapon.Ability.Reload");
 
+	//players cooldown tags
+	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Shotgun_Shot, "Weapon.Cooldown.Shotgun.Shot");
+	
 	//shared ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Death, "Shared.Ability.Death");
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_HitReact, "Shared.Ability.HitReact");

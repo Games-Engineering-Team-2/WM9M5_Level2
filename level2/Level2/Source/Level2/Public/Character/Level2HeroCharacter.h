@@ -51,9 +51,34 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Weapon")
 	FTransform GetShotPosition();
 
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Aim")
+	FVector GetTargetLocation(float TraceDistance = 10000.0f) const;
+
+	UFUNCTION(BlueprintCallable, Category = "View")
+	void AddYawViewInput(float ScaleValue);
+
+	UFUNCTION(BlueprintCallable, Category = "View")
+	void AddPitchViewInput(float ScaleValue);
+
+	UFUNCTION(BlueprintCallable, Category = "View")
+	void RecoverViewInput();
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	void RegisterShotFired();
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	void ResetShotsFired();
+
+	UFUNCTION(BlueprintPure, Category = "Weapon")
+	int32 GetShotsFired() const { return ShotsFired; }
+
+	UFUNCTION(BlueprintPure, Category = "Weapon")
+	float GetCurrentBulletSpreadOffset() const;
+
 protected:
 	virtual void InitializerAttributes() override;
 	virtual void PossessedBy(AController* NewController) override;
+	virtual void Tick(float DeltaSeconds) override;
 	//~ End APawn Interface
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void BeginPlay() override;
@@ -89,5 +114,29 @@ private:
 	void RemoveWeaponInputMappingContext(ALevel2HeroWeapon* WeaponToRemove);
 	void GrantWeaponAbilities(ALevel2HeroWeapon* WeaponToGrant);
 	void RemoveWeaponAbilities(ALevel2HeroWeapon* WeaponToRemove);
+
+	UPROPERTY(EditDefaultsOnly, Category = "View")
+	float ViewOffsetInterpSpeed = 18.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "View")
+	float ViewOffsetRecoverySpeed = 12.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Spread", meta = (AllowPrivateAccess = "true"))
+	float BaseBulletSpreadOffset = 0.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Spread", meta = (AllowPrivateAccess = "true"))
+	float BulletSpreadIncreasePerShot = 0.15f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon|Spread", meta = (AllowPrivateAccess = "true"))
+	float MaxBulletSpreadOffset = 2.0f;
+
+	float TargetViewYawOffset = 0.0f;
+	float TargetViewPitchOffset = 0.0f;
+	float CurrentViewYawOffset = 0.0f;
+	float CurrentViewPitchOffset = 0.0f;
+	float AppliedViewYawOffset = 0.0f;
+	float AppliedViewPitchOffset = 0.0f;
+	bool bRecoverViewInput = false;
+	int32 ShotsFired = 0;
 
 };

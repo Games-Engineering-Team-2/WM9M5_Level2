@@ -18,6 +18,7 @@ namespace Level2GameplayTags
 
 	//STATUS TAG
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_Equiped);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_Reloading);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_EmptyAmmo);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_EmptyAmmunition);
 
@@ -49,6 +50,8 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Ability_Shot);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Ability_Equip_CurrentWeapon);
 
+	//players cooldown tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Cooldown_Shotgun_Shot);
 
 
 }
