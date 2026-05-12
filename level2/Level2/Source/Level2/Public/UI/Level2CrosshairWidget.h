@@ -13,11 +13,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Crosshair")
 	void UpdateCrosshairSpread(float InSpreadOffset);
 
+	UFUNCTION(BlueprintCallable, Category = "Crosshair")
+	void TriggerCrosshairAlphaFade();
+
 	UFUNCTION(BlueprintPure, Category = "Crosshair")
 	float GetCurrentSpreadOffset() const { return CurrentSpreadOffset; }
 
 	UFUNCTION(BlueprintPure, Category = "Crosshair")
 	float GetTargetSpreadOffset() const { return TargetSpreadOffset; }
+
+	UFUNCTION(BlueprintPure, Category = "Crosshair")
+	float GetCurrentCrosshairAlpha() const { return CurrentCrosshairAlpha; }
 
 protected:
 	virtual void NativeConstruct() override;
@@ -32,6 +38,15 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Crosshair")
 	float SpreadInterpSpeed = 14.0f;
 
+	UPROPERTY(BlueprintReadOnly, Category = "Crosshair")
+	float CurrentCrosshairAlpha = 0.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Crosshair")
+	float AlphaFadeInterpSpeed = 6.0f;
+
 	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair")
 	void OnCrosshairSpreadUpdated(float InSpreadOffset);
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair")
+	void OnCrosshairAlphaUpdated(float InAlpha);
 };

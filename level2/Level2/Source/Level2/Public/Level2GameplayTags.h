@@ -23,11 +23,13 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_EmptyAmmo);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_EmptyAmmunition);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_Running);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Status_FullHealth);
 
 	//player event tag
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Equip_CurrentWeapon);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Reload);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Shot);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Event_Behit);
 
 	//shared ability tags
 

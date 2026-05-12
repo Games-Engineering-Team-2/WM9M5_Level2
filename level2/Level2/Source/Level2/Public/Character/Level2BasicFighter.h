@@ -40,6 +40,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "StartupEffect")
 	virtual void InitializerAttributes() ;
 
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetCurrentHealthValue() const;
+
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetMaxHealthValue() const;
+
+	UFUNCTION(BlueprintPure, Category = "Health")
+	bool IsAtFullHealth() const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	bool bIsRunning = false;
 

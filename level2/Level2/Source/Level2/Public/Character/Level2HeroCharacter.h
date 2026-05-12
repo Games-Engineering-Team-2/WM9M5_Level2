@@ -79,6 +79,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "UI")
 	ULevel2CrosshairWidget* GetCrosshairWidget() const { return CrosshairWidgetInstance; }
 
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	void TriggerCrosshairAlphaFade();
+
 	UFUNCTION(BlueprintCallable, Category = "Movement")
 	void DelayRemoveRunningStatus(float DelaySeconds = 0.2f);
 

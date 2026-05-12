@@ -288,6 +288,19 @@ void ALevel2HeroCharacter::RecoverViewInput()
 	bRecoverViewInput = true;
 }
 
+void ALevel2HeroCharacter::TriggerCrosshairAlphaFade()
+{
+	if (!CrosshairWidgetInstance)
+	{
+		CreateCrosshairWidget();
+	}
+
+	if (CrosshairWidgetInstance)
+	{
+		CrosshairWidgetInstance->TriggerCrosshairAlphaFade();
+	}
+}
+
 void ALevel2HeroCharacter::DelayRemoveRunningStatus(float DelaySeconds)
 {
 	if (!GetWorld())
@@ -378,6 +391,7 @@ void ALevel2HeroCharacter::BeginPlay()
 	if (CurrentPrimaryWeapon)
 	{
 		CurrentPrimaryWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
+		CurrentSecondaryWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
 	}
 
 	if (CurrentSecondaryWeapon)
@@ -409,7 +423,7 @@ void ALevel2HeroCharacter::EquipWeapon(ALevel2HeroWeapon* WeaponToEquip)
 		RemoveWeaponInputMappingContext(CurrentWeapon);
 		RemoveWeaponAbilities(CurrentWeapon);
 		CurrentWeapon->SetWeaponActive(false);
-		CurrentWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
+		//CurrentWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("Weapon"));
 	}
 
 	CurrentWeapon = WeaponToEquip;

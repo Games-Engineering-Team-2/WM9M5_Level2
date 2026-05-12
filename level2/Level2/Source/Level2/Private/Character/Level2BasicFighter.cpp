@@ -84,6 +84,25 @@ bool ALevel2BasicFighter::DoesActorHaveTag(FGameplayTag TagToCheck)
 	return false;
 }
 
+float ALevel2BasicFighter::GetCurrentHealthValue() const
+{
+    return Level2AbilitySystemComponent
+        ? Level2AbilitySystemComponent->GetNumericAttribute(ULevel2AttributeSet::GetCurrentHealthAttribute())
+        : 0.0f;
+}
+
+float ALevel2BasicFighter::GetMaxHealthValue() const
+{
+    return Level2AbilitySystemComponent
+        ? Level2AbilitySystemComponent->GetNumericAttribute(ULevel2AttributeSet::GetMaxHealthAttribute())
+        : 0.0f;
+}
+
+bool ALevel2BasicFighter::IsAtFullHealth() const
+{
+    return GetCurrentHealthValue() >= GetMaxHealthValue() - KINDA_SMALL_NUMBER;
+}
+
 void ALevel2BasicFighter::InitializerAttributes()
 {
 	if (!Level2AbilitySystemComponent || !DefaultAttributeEffect)

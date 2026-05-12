@@ -21,11 +21,13 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Reloading, "Player.Status.Reloading");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyAmmunition, "Player.Status.EmptyAmmunition");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Running, "Player.Status.Running");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_FullHealth, "Player.Status.FullHealth");
 
 	//player event tag
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Equip_CurrentWeapon, "Player.Event.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Reload, "Player.Event.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Shot, "Player.Event.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Behit, "Player.Event.Behit");
 
 	//players ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_MSG, "Player.Ability.EquipMSG");

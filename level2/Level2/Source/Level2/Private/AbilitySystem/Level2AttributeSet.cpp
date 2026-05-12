@@ -9,35 +9,50 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 {
 	Super::PostGameplayEffectExecute(Data);
 
-	
-	const float CurrentHealthValue = GetCurrentHealth();
-	const float CurrentDamageValue = GetDamageTaken();
-
-
 	ALevel2BasicFighter* OwningActor = Cast<ALevel2BasicFighter>(GetOwningActor());
+	if (!OwningActor)
+	{
+		return;
+	}
 
-
-	
-
+	float CurrentHealthValue = GetCurrentHealth();
+	const float CurrentDamageValue = GetDamageTaken();
 
 	if (CurrentDamageValue > 0.f)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Enemy be damage"));
 
 		SetDamageTaken(0.f);
-		SetCurrentHealth(CurrentHealthValue - CurrentDamageValue);
+		SetCurrentHealth(FMath::Clamp(CurrentHealthValue - CurrentDamageValue, 0.0f, GetMaxHealth()));
+		CurrentHealthValue = GetCurrentHealth();
+		FGameplayEventData Payload;
+		Payload.EventTag = Level2GameplayTags::Player_Event_Behit;
+		Payload.Instigator = OwningActor;
+		Payload.Target = OwningActor;
+
+		OwningActor->GetAbilitySystemComponent()->HandleGameplayEvent(
+			Level2GameplayTags::Player_Event_Behit,
+			&Payload
+		);
+		
 		if (CurrentHealthValue <= 0.f) {
 			UE_LOG(LogTemp, Warning, TEXT("Enemy Dead"));
 			OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Shared_Status_Dead);
 		}
 	}
-	if (!OwningActor)
+
+	if (CurrentHealthValue > GetMaxHealth())
 	{
-		return;
+		SetCurrentHealth(GetMaxHealth());
+		CurrentHealthValue = GetCurrentHealth();
 	}
-	
-	
-	
-	
-	
+
+	if (CurrentHealthValue >= GetMaxHealth() - KINDA_SMALL_NUMBER)
+	{
+		OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_FullHealth);
+	}
+	else
+	{
+		OwningActor->RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_FullHealth);
+	}
 }

@@ -5,6 +5,7 @@ void ULevel2CrosshairWidget::NativeConstruct()
 	Super::NativeConstruct();
 	CurrentSpreadOffset = TargetSpreadOffset;
 	OnCrosshairSpreadUpdated(CurrentSpreadOffset);
+	OnCrosshairAlphaUpdated(CurrentCrosshairAlpha);
 }
 
 void ULevel2CrosshairWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -18,9 +19,23 @@ void ULevel2CrosshairWidget::NativeTick(const FGeometry& MyGeometry, float InDel
 	{
 		OnCrosshairSpreadUpdated(CurrentSpreadOffset);
 	}
+
+	const float PreviousAlpha = CurrentCrosshairAlpha;
+	CurrentCrosshairAlpha = FMath::FInterpTo(CurrentCrosshairAlpha, 0.0f, InDeltaTime, AlphaFadeInterpSpeed);
+
+	if (!FMath::IsNearlyEqual(PreviousAlpha, CurrentCrosshairAlpha, KINDA_SMALL_NUMBER))
+	{
+		OnCrosshairAlphaUpdated(CurrentCrosshairAlpha);
+	}
 }
 
 void ULevel2CrosshairWidget::UpdateCrosshairSpread(float InSpreadOffset)
 {
 	TargetSpreadOffset = InSpreadOffset;
+}
+
+void ULevel2CrosshairWidget::TriggerCrosshairAlphaFade()
+{
+	CurrentCrosshairAlpha = 1.0f;
+	OnCrosshairAlphaUpdated(CurrentCrosshairAlpha);
 }
