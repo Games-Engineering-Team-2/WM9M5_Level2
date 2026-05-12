@@ -11,6 +11,7 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_EquipMSG, "Input.EquipMSG");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Shot, "Input.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Reload, "Input.Reload");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Running, "Input.Running");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon1, "Input.Equip.Weapon1");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon2, "Input.Equip.Weapon2");
 
@@ -18,8 +19,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Equiped, "Player.Status.Equiped");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyAmmo, "Player.Status.EmptyAmmo");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Reloading, "Player.Status.Reloading");
-	
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyAmmunition, "Player.Status.EmptyAmmunition");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Running, "Player.Status.Running");
 
 	//player event tag
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Equip_CurrentWeapon, "Player.Event.Equip.CurrentWeapon");
@@ -31,9 +32,9 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Unequip_MSG, "Player.Ability.UnequipMSG");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Shot, "Player.Ability.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Dartle, "Player.Ability.Dartle");
-	
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_CurrentWeapon, "Player.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Reload, "Player.Ability.Reload");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Running, "Player.Ability.Running");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Shot, "Weapon.Ability.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Equip_CurrentWeapon, "Weapon.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Reload, "Weapon.Ability.Reload");

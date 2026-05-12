@@ -40,7 +40,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "StartupEffect")
 	virtual void InitializerAttributes() ;
 
-	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
+	bool bIsRunning = false;
 
 
 

@@ -37,7 +37,16 @@ void ULevel2AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& In
 
 void ULevel2AbilitySystemComponent::OnAbilityInputReleased(const FGameplayTag& InInputTag)
 {
-	if (!InInputTag.IsValid() ||!InInputTag.MatchesTag(Level2GameplayTags::InputTag_Shot) )
+	if (!InInputTag.IsValid())
+	{
+		return;
+	}
+
+	const bool bShouldCancelOnRelease =
+		InInputTag.MatchesTag(Level2GameplayTags::InputTag_Shot) ||
+		InInputTag.MatchesTag(Level2GameplayTags::InputTag_Running);
+
+	if (!bShouldCancelOnRelease)
 	{
 		return;
 	}

@@ -79,6 +79,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "UI")
 	ULevel2CrosshairWidget* GetCrosshairWidget() const { return CrosshairWidgetInstance; }
 
+	UFUNCTION(BlueprintCallable, Category = "Movement")
+	void DelayRemoveRunningStatus(float DelaySeconds = 0.2f);
+
+	UFUNCTION(BlueprintCallable, Category = "Movement")
+	void SetMaxMovementSpeed(float NewMaxWalkSpeed);
+
+	
+
 protected:
 	virtual void InitializerAttributes() override;
 	virtual void PossessedBy(AController* NewController) override;
@@ -120,6 +128,7 @@ private:
 	void RemoveWeaponAbilities(ALevel2HeroWeapon* WeaponToRemove);
 	void CreateCrosshairWidget();
 	void UpdateCrosshairWidgetSpread();
+	void RemoveRunningStatus();
 
 	UPROPERTY(EditDefaultsOnly, Category = "View")
 	float ViewOffsetInterpSpeed = 18.0f;
@@ -142,6 +151,8 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "UI", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<ULevel2CrosshairWidget> CrosshairWidgetInstance = nullptr;
 
+	
+
 	float TargetViewYawOffset = 0.0f;
 	float TargetViewPitchOffset = 0.0f;
 	float CurrentViewYawOffset = 0.0f;
@@ -150,5 +161,6 @@ private:
 	float AppliedViewPitchOffset = 0.0f;
 	bool bRecoverViewInput = false;
 	int32 ShotsFired = 0;
+	FTimerHandle RemoveRunningStatusTimerHandle;
 
 };

@@ -288,6 +288,31 @@ void ALevel2HeroCharacter::RecoverViewInput()
 	bRecoverViewInput = true;
 }
 
+void ALevel2HeroCharacter::DelayRemoveRunningStatus(float DelaySeconds)
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	GetWorld()->GetTimerManager().ClearTimer(RemoveRunningStatusTimerHandle);
+	GetWorld()->GetTimerManager().SetTimer(
+		RemoveRunningStatusTimerHandle,
+		this,
+		&ALevel2HeroCharacter::RemoveRunningStatus,
+		FMath::Max(DelaySeconds, 0.0f),
+		false
+	);
+}
+
+void ALevel2HeroCharacter::SetMaxMovementSpeed(float NewMaxWalkSpeed)
+{
+	if (UCharacterMovementComponent* CharacterMovementComponent = GetCharacterMovement())
+	{
+		CharacterMovementComponent->MaxWalkSpeed = FMath::Max(NewMaxWalkSpeed, 0.0f);
+	}
+}
+
 void ALevel2HeroCharacter::RegisterShotFired(int32 ShotCount)
 {
 	ShotsFired += FMath::Max(ShotCount, 0);
@@ -537,4 +562,9 @@ void ALevel2HeroCharacter::UpdateCrosshairWidgetSpread()
 	{
 		CrosshairWidgetInstance->UpdateCrosshairSpread(GetCurrentBulletSpreadOffset());
 	}
+}
+
+void ALevel2HeroCharacter::RemoveRunningStatus()
+{
+	RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_Running);
 }

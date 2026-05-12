@@ -4,6 +4,8 @@
 #include "Character/Level2EnemyCharacter.h"
 #include "AI/EnemyAIController.h"
 #include "DataAssets/StartUpData/Level2DataAssets_EnemyStartUpDat.h"
+#include "BrainComponent.h"
+#include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 ALevel2EnemyCharacter::ALevel2EnemyCharacter()
@@ -18,6 +20,26 @@ void ALevel2EnemyCharacter::EndSelf()
 	{
 		return;
 	}
+	
+	if (AAIController* AIController = Cast<AAIController>(GetController()))
+	{
+		AIController->StopMovement();
+		AIController->ClearFocus(EAIFocusPriority::Gameplay);
+
+		if (UBrainComponent* BrainComponent = AIController->GetBrainComponent())
+		{
+			BrainComponent->StopLogic(TEXT("Enemy EndSelf"));
+		}
+	}
+
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->StopMovementImmediately();
+		MoveComp->DisableMovement();
+	}
+
+	bUseControllerRotationYaw = false;
+	SetActorRotation(GetActorRotation());
 
 	SetActorEnableCollision(false);
 	SetLifeSpan(0.01f);

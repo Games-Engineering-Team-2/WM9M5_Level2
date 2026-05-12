@@ -66,6 +66,10 @@ void ULevel2HeroAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 	AimYaw = DeltaRot.Yaw;
 	AimPitch = DeltaRot.Pitch;
+	if(OwningHeroCharacter->bIsRunning)
+	{
+		AimPitch += RunningAdd;
+	}
 }
 
 void ULevel2HeroAnimInstance::UpdateIsEquiped(bool equip)
