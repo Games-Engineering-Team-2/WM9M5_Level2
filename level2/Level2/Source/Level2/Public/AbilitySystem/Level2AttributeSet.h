@@ -38,7 +38,13 @@ public:
 	FGameplayAttributeData DamageTaken;
 	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, DamageTaken)
 
-		
+		UPROPERTY(BlueprintReadOnly, Category = "Grenade")
+	FGameplayAttributeData WeaponMaxGrenade;
+	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponMaxGrenade)
+
+		UPROPERTY(BlueprintReadOnly, Category = "Grenade")
+	FGameplayAttributeData WeaponCurrentGrenade;
+	ATTRIBUTE_ACCESSORS(ULevel2AttributeSet, WeaponCurrentGrenade)
 
 
 		

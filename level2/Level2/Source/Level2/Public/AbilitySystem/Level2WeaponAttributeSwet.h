@@ -42,5 +42,7 @@ public:
 	ATTRIBUTE_ACCESSORS(ULevel2WeaponAttributeSwet, WeaponMaxAmmon)
 
 	
+
+	
 	
 };

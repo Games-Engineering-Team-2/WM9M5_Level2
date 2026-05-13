@@ -13,7 +13,9 @@ void ULevel2WeaponAttributeSwet::PostGameplayEffectExecute(const FGameplayEffect
 	float CurrentAmmoValue = GetCurrentAmmon();
 	float CurrentReadyAmmunitionValue = GetReadyAmmunition();
 	float CurrentNewAmmonValue = GetNewammon();
+	
 	ALevel2Weapon* WeaponActor = Cast<ALevel2Weapon>(GetOwningActor());
+	
 	if (!WeaponActor)
 	{
 		return;

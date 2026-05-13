@@ -17,7 +17,19 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 
 	float CurrentHealthValue = GetCurrentHealth();
 	const float CurrentDamageValue = GetDamageTaken();
-
+	float CurrentGranadeValue = GetWeaponCurrentGrenade();
+	if (CurrentGranadeValue > 3)
+	{
+		SetWeaponCurrentGrenade(3);
+	}
+	if(CurrentGranadeValue <= 0.f)
+	{
+		OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Player_Status_EmptyGrenade);
+	}
+	else
+	{
+		OwningActor->RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyGrenade);
+	}
 	if (CurrentDamageValue > 0.f)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Enemy be damage"));

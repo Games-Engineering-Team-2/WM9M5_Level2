@@ -12,6 +12,7 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Shot, "Input.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Reload, "Input.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Running, "Input.Running");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Grenade, "Input.Grenade");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon1, "Input.Equip.Weapon1");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon2, "Input.Equip.Weapon2");
 
@@ -22,12 +23,15 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyAmmunition, "Player.Status.EmptyAmmunition");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Running, "Player.Status.Running");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_FullHealth, "Player.Status.FullHealth");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_ThrowingGrenade, "Player.Status.ThrowingGrenade");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyGrenade, "Player.Status.EmptyGrenade");
 
 	//player event tag
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Equip_CurrentWeapon, "Player.Event.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Reload, "Player.Event.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Shot, "Player.Event.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Behit, "Player.Event.Behit");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Grenade, "Player.Event.Grenade");
 
 	//players ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_MSG, "Player.Ability.EquipMSG");
@@ -37,12 +41,15 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_CurrentWeapon, "Player.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Reload, "Player.Ability.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Running, "Player.Ability.Running");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Grenade, "Player.Ability.Grenade");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Shot, "Weapon.Ability.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Equip_CurrentWeapon, "Weapon.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Reload, "Weapon.Ability.Reload");
+	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Grenade, "Weapon.Ability.Grenade");
 
 	//players cooldown tags
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Shotgun_Shot, "Weapon.Cooldown.Shotgun.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Grenade, "Weapon.Cooldown.Grenade");
 	
 	//shared ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Death, "Shared.Ability.Death");
