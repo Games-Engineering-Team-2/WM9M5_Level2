@@ -22,7 +22,8 @@ public class Level2 : ModuleRules
 			"MotionWarping",
 			"AnimGraphRuntime",
 			"AIModule",
-			"NavigationSystem"
+			"NavigationSystem",
+			"PhysicsCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

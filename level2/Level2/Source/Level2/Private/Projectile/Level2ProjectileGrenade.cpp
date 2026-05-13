@@ -5,6 +5,7 @@
 #include "AbilitySystemComponent.h"
 #include "Character/Level2BasicFighter.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/SphereComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/EngineTypes.h"
@@ -12,9 +13,16 @@
 #include "GameplayEffectTypes.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Particles/ParticleSystem.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundBase.h"
 
 ALevel2ProjectileGrenade::ALevel2ProjectileGrenade()
 {
+	PrimaryActorTick.bCanEverTick = false;
+
 	GrenadeSkeletalMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("GrenadeSkeletalMeshComponent"));
 	GrenadeSkeletalMeshComponent->SetupAttachment(GetRootComponent());
 	GrenadeSkeletalMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -32,8 +40,25 @@ ALevel2ProjectileGrenade::ALevel2ProjectileGrenade()
 		ProjectileMovementComponent->MaxSpeed = LaunchSpeed;
 		ProjectileMovementComponent->bRotationFollowsVelocity = true;
 		ProjectileMovementComponent->bShouldBounce = true;
-		ProjectileMovementComponent->Bounciness = 0.35f;
+		ProjectileMovementComponent->Bounciness = PhysicsBounciness;
 		ProjectileMovementComponent->Velocity = FVector::ZeroVector;
+		ProjectileMovementComponent->Deactivate();
+	}
+
+	if (CollisionComponent)
+	{
+		CollisionComponent->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		CollisionComponent->SetSimulatePhysics(true);
+		CollisionComponent->SetEnableGravity(bEnableGravity);
+		CollisionComponent->SetLinearDamping(LinearDamping);
+		CollisionComponent->SetAngularDamping(AngularDamping);
+		if (CollisionPhysicalMaterialOverride)
+		{
+			CollisionComponent->SetPhysMaterialOverride(CollisionPhysicalMaterialOverride);
+		}
+		CollisionComponent->BodyInstance.bLockXRotation = false;
+		CollisionComponent->BodyInstance.bLockYRotation = false;
+		CollisionComponent->BodyInstance.bLockZRotation = false;
 	}
 
 	InitialLifeSpan = 0.0f;
@@ -42,6 +67,19 @@ ALevel2ProjectileGrenade::ALevel2ProjectileGrenade()
 void ALevel2ProjectileGrenade::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (CollisionComponent)
+	{
+		if (AActor* OwnerActor = GetOwner())
+		{
+			CollisionComponent->IgnoreActorWhenMoving(OwnerActor, true);
+		}
+
+		if (APawn* InstigatorPawn = GetInstigator())
+		{
+			CollisionComponent->IgnoreActorWhenMoving(InstigatorPawn, true);
+		}
+	}
 
 	if (GetWorld())
 	{
@@ -74,21 +112,56 @@ void ALevel2ProjectileGrenade::LaunchGrenadeInDirection(const FVector& Direction
 
 void ALevel2ProjectileGrenade::LaunchGrenadeWithVelocity(const FVector& InVelocity)
 {
-	if (!ProjectileMovementComponent)
+	if (!CollisionComponent)
 	{
 		return;
 	}
 
-	ProjectileMovementComponent->SetUpdatedComponent(GetRootComponent());
-	ProjectileMovementComponent->InitialSpeed = InVelocity.Size();
-	ProjectileMovementComponent->MaxSpeed = FMath::Max(LaunchSpeed, InVelocity.Size());
-	ProjectileMovementComponent->Velocity = InVelocity;
-	ProjectileMovementComponent->Activate(true);
+	if (ProjectileMovementComponent)
+	{
+		ProjectileMovementComponent->StopMovementImmediately();
+		ProjectileMovementComponent->Deactivate();
+	}
+
+	CollisionComponent->SetSimulatePhysics(true);
+	CollisionComponent->WakeAllRigidBodies();
+	CollisionComponent->SetPhysicsLinearVelocity(FVector::ZeroVector);
+	CollisionComponent->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector, false);
+
+	const FVector LaunchImpulse = InVelocity * LaunchImpulseMultiplier;
+	CollisionComponent->AddImpulse(LaunchImpulse, NAME_None, true);
+	CollisionComponent->AddAngularImpulseInDegrees(AngularImpulseDegrees, NAME_None, true);
 }
 
-void ALevel2ProjectileGrenade::ExplodeAndDestroy()
+void ALevel2ProjectileGrenade::ExplodeAndDestroy_Implementation()
 {
 	ApplyExplosionEffectInRadius();
+
+	if (ExplosionParticleEffect)
+	{
+		UGameplayStatics::SpawnEmitterAtLocation(
+			GetWorld(),
+			ExplosionParticleEffect,
+			GetActorLocation(),
+			GetActorRotation(),
+			ExplosionParticleScale,
+			true
+		);
+	}
+
+	if (ExplosionSound)
+	{
+		UGameplayStatics::SpawnSoundAtLocation(
+			GetWorld(),
+			ExplosionSound,
+			GetActorLocation(),
+			FRotator::ZeroRotator,
+			1.0f,
+			1.0f,
+			0.0f,
+			ExplosionAttenuationSettings
+		);
+	}
 
 	DrawDebugSphere(GetWorld(), GetActorLocation(), ExplosionRadius, 24, FColor::Orange, false, 2.0f, 0, 2.0f);
 
@@ -145,6 +218,11 @@ void ALevel2ProjectileGrenade::ApplyExplosionEffectInRadius()
 	{
 		ALevel2BasicFighter* HitFighter = Cast<ALevel2BasicFighter>(OverlapResult.GetActor());
 		if (!HitFighter)
+		{
+			continue;
+		}
+
+		if (HitFighter == GetOwner() || HitFighter == GetInstigator())
 		{
 			continue;
 		}
