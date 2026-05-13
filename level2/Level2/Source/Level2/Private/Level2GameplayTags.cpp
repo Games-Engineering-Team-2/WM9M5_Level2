@@ -13,6 +13,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Reload, "Input.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Running, "Input.Running");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Grenade, "Input.Grenade");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Jump, "Input.Jump");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Crouch, "Input.Crouch");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon1, "Input.Equip.Weapon1");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon2, "Input.Equip.Weapon2");
 
@@ -25,6 +27,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_FullHealth, "Player.Status.FullHealth");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_ThrowingGrenade, "Player.Status.ThrowingGrenade");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_EmptyGrenade, "Player.Status.EmptyGrenade");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Jumping, "Player.Status.Jumping");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Crouching, "Player.Status.Crouching");
 
 	//player event tag
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Equip_CurrentWeapon, "Player.Event.Equip.CurrentWeapon");
@@ -32,6 +36,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Shot, "Player.Event.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Behit, "Player.Event.Behit");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Grenade, "Player.Event.Grenade");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Jump, "Player.Event.Jump");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Crouch, "Player.Event.Crouch");
 
 	//players ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_MSG, "Player.Ability.EquipMSG");
@@ -42,6 +48,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Reload, "Player.Ability.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Running, "Player.Ability.Running");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Grenade, "Player.Ability.Grenade");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Jump, "Player.Ability.Jump");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Crouch, "Player.Ability.Crouch");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Shot, "Weapon.Ability.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Equip_CurrentWeapon, "Weapon.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Reload, "Weapon.Ability.Reload");

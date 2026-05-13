@@ -44,7 +44,8 @@ void ULevel2AbilitySystemComponent::OnAbilityInputReleased(const FGameplayTag& I
 
 	const bool bShouldCancelOnRelease =
 		InInputTag.MatchesTag(Level2GameplayTags::InputTag_Shot) ||
-		InInputTag.MatchesTag(Level2GameplayTags::InputTag_Running);
+		InInputTag.MatchesTag(Level2GameplayTags::InputTag_Running)||
+		InInputTag.MatchesTag(Level2GameplayTags::InputTag_Crouch);
 
 	if (!bShouldCancelOnRelease)
 	{
