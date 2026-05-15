@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Level2EnemyRegionData.h"
 #include "Level2ScriptedEnemySpawn.h"
+#include "Engine/StreamableManager.h"
 #include "Level2EnemySpawnSubsystem.generated.h"
 
 /**
