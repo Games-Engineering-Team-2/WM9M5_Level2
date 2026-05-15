@@ -19,8 +19,6 @@ class LEVEL2_API ULevel2EnemySpawnSubsystem : public UWorldSubsystem
 private:
 	TWeakObjectPtr<APawn> cachedPlayerPtr;
 	ULevel2EnemyRegionData* currentRegionData;
-	FStreamableManager StreamableManager;
-	TSharedPtr<FStreamableHandle> ActiveLoadHandle;
 
 	TMap<TSoftClassPtr<ALevel2EnemyCharacter>, unsigned int> currentEnemyCountByType;
 	unsigned int currentEnemyCount;
