@@ -42,6 +42,8 @@ protected:
 	float NormalPitch = 5.f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "AnimData|LocomotionData")
 	float DynamicPitch = 5.f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "AnimData|LocomotionData")
+	bool ShouldChangePitch = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	float RunningAdd = 15;

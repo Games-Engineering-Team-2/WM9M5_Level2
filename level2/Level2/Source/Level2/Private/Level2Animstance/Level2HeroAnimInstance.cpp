@@ -81,6 +81,10 @@ void ULevel2HeroAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		//AimPitch += RunningAdd;
 		NormalPitch = 0.f;
 	}
+	if(!ShouldChangePitch)
+	{
+		AimPitch = 0;
+	}
 }
 
 void ULevel2HeroAnimInstance::UpdateIsEquiped(bool equip)
