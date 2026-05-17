@@ -10,21 +10,37 @@ ABossEnergyBallProjectile::ABossEnergyBallProjectile()
 	// Override base defaults for slow, dodgeable projectile
 	if (CollisionComponent)
 	{
-		CollisionComponent->SetSphereRadius(40.f);
+		CollisionComponent->SetSphereRadius(20.f);
+		// Don't physically block other energy balls (only filter in OnHit handler)
+		CollisionComponent->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Overlap);
 	}
 	if (ProjectileMovementComponent)
 	{
-		ProjectileMovementComponent->InitialSpeed = 800.f;
-		ProjectileMovementComponent->MaxSpeed = 800.f;
+		ProjectileMovementComponent->InitialSpeed = 900.f;
+		ProjectileMovementComponent->MaxSpeed = 900.f;
 		ProjectileMovementComponent->ProjectileGravityScale = 0.f;  // no gravity
+		ProjectileMovementComponent->Friction = 0.f;
+		ProjectileMovementComponent->Bounciness = 0.f;
 	}
-	InitialLifeSpan = 8.f;
+	InitialLifeSpan = 5.f;
 }
 
 void ABossEnergyBallProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
 	if (!OtherActor || OtherActor == this)
+	{
+		return;
+	}
+
+	// Don't let energy balls destroy each other
+	if (OtherActor->IsA<ABossEnergyBallProjectile>())
+	{
+		return;
+	}
+
+	// Don't destroy on the shooter (Boss who fired us)
+	if (OtherActor == GetOwner() || OtherActor == GetInstigator())
 	{
 		return;
 	}
