@@ -36,6 +36,8 @@ private:
 	void startSpawning();
 	void stopSpawning();
 
+	TSet<TWeakObjectPtr<ALevel2EnemyCharacter>> enemySet;
+
 public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void updateSpawnValues(ULevel2EnemyRegionData* data);
@@ -44,6 +46,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void pauseSpawning(bool newState);
-	UFUNCTION(BlueprintCallable, Category = "Spawning")
-	void enemyDied();
+	void enemyDied(TWeakObjectPtr<ALevel2EnemyCharacter> enemy);
+
+	const TSet<TWeakObjectPtr<ALevel2EnemyCharacter>>& getAllEnemies();
 };

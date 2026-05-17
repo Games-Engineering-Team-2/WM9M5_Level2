@@ -10,6 +10,7 @@
 #include "AIController.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include <EnemySpawning/Level2EnemySpawnSubsystem.h>
 #include "Components/BoxComponent.h"
 #include "TimerManager.h"
 
@@ -51,6 +52,14 @@ void ALevel2EnemyCharacter::EndSelf()
 	{
 		MoveComp->StopMovementImmediately();
 		MoveComp->DisableMovement();
+	}
+
+	UWorld* world = GetWorld();
+	if (world)
+	{
+		ULevel2EnemySpawnSubsystem* spawnSubsystem = world->GetSubsystem<ULevel2EnemySpawnSubsystem>();
+		if (spawnSubsystem)
+			spawnSubsystem->enemyDied(this);
 	}
 
 	bUseControllerRotationYaw = false;

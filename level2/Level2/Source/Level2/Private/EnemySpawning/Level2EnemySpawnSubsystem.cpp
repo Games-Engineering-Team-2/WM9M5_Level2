@@ -17,12 +17,14 @@ void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> e
         GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, TEXT("Spawning enemy " + enemy->GetName() + " at " + position.ToString()));
     }
 
-    this->GetWorld()->SpawnActor<ALevel2EnemyCharacter>(
+    ALevel2EnemyCharacter* spawned = this->GetWorld()->SpawnActor<ALevel2EnemyCharacter>(
         enemy,
         position,
         FRotator::ZeroRotator,
         spawnParams
     );
+
+    enemySet.Add(spawned);
 
     currentEnemyCount++;
     currentEnemyCountByType[TSoftClassPtr<ALevel2EnemyCharacter>(enemy)]++;
@@ -73,6 +75,7 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize)
     FEnvQueryRequest request{ currentRegionData->spawnQuery, getPlayerPtr()};
     request.SetFloatParam(FName("MinDist"), currentRegionData->minDist);
     request.SetFloatParam(FName("MaxDist"), currentRegionData->maxDist);
+    request.SetFloatParam(FName("DesiredDist"), currentRegionData->desiredDist);
     TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
 
     auto handleQueryResult = [chosenTypes, weakThis](TSharedPtr<FEnvQueryResult> result)
@@ -209,7 +212,17 @@ void ULevel2EnemySpawnSubsystem::pauseSpawning(bool newState)
     }
 }
 
-void ULevel2EnemySpawnSubsystem::enemyDied()
+void ULevel2EnemySpawnSubsystem::enemyDied(TWeakObjectPtr<ALevel2EnemyCharacter> enemy)
 {
-    currentEnemyCount--;
+    if (enemySet.Contains(enemy))
+    {
+        enemySet.Remove(enemy);
+        currentEnemyCount--;
+        currentEnemyCountByType[TSoftClassPtr<ALevel2EnemyCharacter>(enemy->GetClass())]--;
+    }
+}
+
+const TSet<TWeakObjectPtr<ALevel2EnemyCharacter>>& ULevel2EnemySpawnSubsystem::getAllEnemies()
+{
+    return enemySet;
 }
