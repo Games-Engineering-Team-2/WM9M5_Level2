@@ -8,7 +8,7 @@
 void ULevel2GameplayAbility::OnGiveAbility(const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilitySpec& Spec)
 {
 	Super::OnGiveAbility(ActorInfo, Spec);
-	// Èç¹ûÕâ¸öÄÜÁ¦ÅäÖÃ³É OnGiven£¬ÄÇÃ´Ëü¸Õ±»ÊÚÓèÊ±¾ÍÁ¢¼´³¢ÊÔ¼¤»î¡£
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã³ï¿½ OnGivenï¿½ï¿½ï¿½ï¿½Ã´ï¿½ï¿½ï¿½Õ±ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¼ï¿½ï¿½î¡£
 	if (AbilityActivationPolicy == ELevel2AbilityActivationPolicy::OnGiven)
 	{
 		if (ActorInfo && !Spec.IsActive()) {
@@ -21,8 +21,8 @@ void ULevel2GameplayAbility::OnGiveAbility(const FGameplayAbilityActorInfo* Acto
 void ULevel2GameplayAbility::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
-	// ¶ÔÓÚ OnGiven ÀàÐÍµÄÄÜÁ¦£¬½áÊøºóË³ÊÖ°Ñ×Ô¼º´Ó ASC ÉÏÇåµô¡£
-	// ÕâÒâÎ¶×ÅËü¸üÏñ¡°Ò»´ÎÐÔÄÜÁ¦¡±¡£
+	// ï¿½ï¿½ï¿½ï¿½ OnGiven ï¿½ï¿½ï¿½Íµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë³ï¿½Ö°ï¿½ï¿½Ô¼ï¿½ï¿½ï¿½ ASC ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	// ï¿½ï¿½ï¿½ï¿½Î¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	if (AbilityActivationPolicy == ELevel2AbilityActivationPolicy::OnGiven)
 	{
 		if (ActorInfo) {
@@ -33,6 +33,11 @@ void ULevel2GameplayAbility::EndAbility(const FGameplayAbilitySpecHandle Handle,
 
 ULevel2AbilitySystemComponent* ULevel2GameplayAbility::GetLevel2AbilitySystemComponentFromActorInfo() const
 {
+	// Defensive null check: CurrentActorInfo may be null during CanActivateAbility on a CDO
+	if (!CurrentActorInfo)
+	{
+		return nullptr;
+	}
 	return Cast<ULevel2AbilitySystemComponent>(CurrentActorInfo->AbilitySystemComponent);
 }
 
