@@ -2,8 +2,14 @@
 
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISense_Sight.h"
 #include "Perception/AISenseConfig_Sight.h"
 #include "UObject/ConstructorHelpers.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogBossAI, Log, All);
 
 ABossAIController::ABossAIController()
 {
@@ -27,12 +33,54 @@ ABossAIController::ABossAIController()
 	}
 }
 
+void ABossAIController::StartBossFight(AActor* PlayerActor)
+{
+	if (bFightStarted || !PlayerActor)
+	{
+		return;
+	}
+	bFightStarted = true;
+
+	// 打开视觉感知 / Wake sight
+	if (AIPerceptionComp)
+	{
+		AIPerceptionComp->SetSenseEnabled(UAISense_Sight::StaticClass(), true);
+	}
+
+	// 直接把玩家塞进黑板（不用等感知触发）/ Set target directly, don't wait for perception
+	if (UBlackboardComponent* BB = GetBlackboardComponent())
+	{
+		BB->SetValueAsObject(TargetActorKey, PlayerActor);
+	}
+
+	UE_LOG(LogBossAI, Log, TEXT("Boss fight started against %s"), *PlayerActor->GetName());
+}
+
+void ABossAIController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+
+	// 强制配置 Boss 角色的旋转参数，不依赖 BP 默认值 / Force-configure rotation flags, don't rely on BP defaults
+	if (ACharacter* BossChar = Cast<ACharacter>(InPawn))
+	{
+		BossChar->bUseControllerRotationYaw = true;
+
+		if (UCharacterMovementComponent* MoveComp = BossChar->GetCharacterMovement())
+		{
+			MoveComp->bOrientRotationToMovement = false;
+			MoveComp->bUseControllerDesiredRotation = false;
+			MoveComp->RotationRate = FRotator(0.f, 540.f, 0.f);
+		}
+
+		UE_LOG(LogBossAI, Log, TEXT("BossAIController possessed %s, rotation config applied"), *BossChar->GetName());
+	}
+}
+
 void ABossAIController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// 持续 SetFocus 让 Boss 朝向玩家（Tick 频率即可，比 BTService 简洁）
-	// Keep SetFocus to face player every tick (cleaner than a BTService)
+	// 持续 SetFocus 让 Boss 朝向玩家 / Keep SetFocus to face player every tick
 	UBlackboardComponent* BB = GetBlackboardComponent();
 	if (!BB)
 	{
@@ -45,6 +93,7 @@ void ABossAIController::Tick(float DeltaTime)
 		if (GetFocusActor() != Target)
 		{
 			SetFocus(Target);
+			UE_LOG(LogBossAI, Verbose, TEXT("BossAIController SetFocus on %s"), *Target->GetName());
 		}
 	}
 	else if (GetFocusActor() != nullptr)

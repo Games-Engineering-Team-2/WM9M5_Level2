@@ -19,6 +19,18 @@ class LEVEL2_API ABossAIController : public AEnemyAIController
 public:
 	ABossAIController();
 
+	// 由 Arena trigger 调用，启动 boss 战 / Called by arena trigger to start boss fight
+	UFUNCTION(BlueprintCallable, Category = "Boss")
+	void StartBossFight(AActor* PlayerActor);
+
+	UFUNCTION(BlueprintPure, Category = "Boss")
+	bool IsFightStarted() const { return bFightStarted; }
+
 protected:
 	virtual void Tick(float DeltaTime) override;
+	virtual void OnPossess(APawn* InPawn) override;
+
+	// 战斗是否已开始 / Whether fight has been triggered
+	UPROPERTY()
+	bool bFightStarted = false;
 };
