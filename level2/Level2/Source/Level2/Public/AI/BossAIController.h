@@ -39,6 +39,23 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Boss|Nova")
 	void TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect);
 
+	// Pause the BT so Boss stops choosing skills / moving (call during Nova charge)
+	UFUNCTION(BlueprintCallable, Category = "Boss|Control")
+	void PauseBossBT();
+
+	// Resume the BT after Nova ends
+	UFUNCTION(BlueprintCallable, Category = "Boss|Control")
+	void ResumeBossBT();
+
+	// Returns true only if Boss is properly initialized AND CurrentHealth/MaxHealth < Threshold.
+	// Returns false on uninitialized / null state to avoid premature triggers.
+	UFUNCTION(BlueprintPure, Category = "Boss|Nova")
+	bool IsBossBelowHealthRatio(float Threshold = 0.5f) const;
+
+	// Safer static helper: pass ASC directly, no null derefs on CDO.
+	UFUNCTION(BlueprintPure, Category = "Boss|Nova", meta = (DisplayName = "Is ASC Below Health Ratio"))
+	static bool IsASCBelowHealthRatio(UAbilitySystemComponent* ASC, float Threshold = 0.5f);
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnPossess(APawn* InPawn) override;
