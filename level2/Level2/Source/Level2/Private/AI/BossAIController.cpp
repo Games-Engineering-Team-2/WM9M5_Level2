@@ -7,7 +7,9 @@
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "BrainComponent.h"
+#include "Camera/CameraShakeBase.h"
 #include "DrawDebugHelpers.h"
+#include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -213,7 +215,8 @@ void ABossAIController::ResumeBossBT()
 	}
 }
 
-void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect)
+void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect,
+	AActor* DomeActor, TSubclassOf<UCameraShakeBase> ShakeClass, float ShakeScale, float ScaleSpike)
 {
 	if (!KillEffect)
 	{
@@ -232,6 +235,21 @@ void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassO
 	if (!Player || !Boss)
 	{
 		return;
+	}
+
+	// Visual explosion: scale-spike the dome to feel the burst
+	if (IsValid(DomeActor) && ScaleSpike > 0.f)
+	{
+		DomeActor->SetActorScale3D(FVector(ScaleSpike));
+	}
+
+	// Camera shake on player
+	if (ShakeClass)
+	{
+		if (APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0))
+		{
+			PC->ClientStartCameraShake(ShakeClass, ShakeScale);
+		}
 	}
 
 	// LOS check: if blocked by something other than player, player has cover
