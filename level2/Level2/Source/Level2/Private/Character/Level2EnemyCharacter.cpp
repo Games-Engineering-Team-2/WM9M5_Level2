@@ -3,11 +3,15 @@
 
 #include "Character/Level2EnemyCharacter.h"
 #include "AI/EnemyAIController.h"
+#include "AbilitySystem/Level2AttributeSet.h"
+#include "AbilitySystemComponent.h"
 #include "DataAssets/StartUpData/Level2DataAssets_EnemyStartUpDat.h"
 #include "BrainComponent.h"
 #include "AIController.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/BoxComponent.h"
+#include "TimerManager.h"
 
 ALevel2EnemyCharacter::ALevel2EnemyCharacter()
 {
@@ -117,4 +121,59 @@ void ALevel2EnemyCharacter::HandleHitboxOverlap(UPrimitiveComponent* OverlappedC
 	if (HitVictims.Contains(OtherActor)) return;  // 已命中过本次挥击 / already hit this swing
 	HitVictims.Add(OtherActor);
 	OnAttackHitConfirmed(OtherActor);  // 让 BP 实现伤害 / BP applies damage
+}
+
+void ALevel2EnemyCharacter::SetInvincible(bool bNew)
+{
+	if (bIsInvincible == bNew)
+	{
+		return;
+	}
+	bIsInvincible = bNew;
+
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	UWorld* World = GetWorld();
+
+	if (bNew)
+	{
+		// 记下当前 HP，免疫期就锁在这个值 / Snapshot HP, lock to this value during invincibility
+		if (ASC)
+		{
+			StoredHealthOnInvincibility = ASC->GetNumericAttribute(
+				ULevel2AttributeSet::GetCurrentHealthAttribute());
+		}
+		if (World)
+		{
+			World->GetTimerManager().SetTimer(InvincibilityTimerHandle, this,
+				&ALevel2EnemyCharacter::TickInvincibilityHealthLock, 0.05f, true);
+		}
+	}
+	else
+	{
+		if (World)
+		{
+			World->GetTimerManager().ClearTimer(InvincibilityTimerHandle);
+		}
+	}
+}
+
+void ALevel2EnemyCharacter::TickInvincibilityHealthLock()
+{
+	if (!bIsInvincible)
+	{
+		return;
+	}
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
+
+	const float Current = ASC->GetNumericAttribute(ULevel2AttributeSet::GetCurrentHealthAttribute());
+	// HP <= 0 不再锁，让正常死亡流程走 / Stop locking if dying naturally
+	if (Current > 0.f && Current < StoredHealthOnInvincibility)
+	{
+		ASC->SetNumericAttributeBase(ULevel2AttributeSet::GetCurrentHealthAttribute(),
+			StoredHealthOnInvincibility);
+	}
 }

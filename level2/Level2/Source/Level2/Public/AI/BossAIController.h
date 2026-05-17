@@ -26,6 +26,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Boss")
 	bool IsFightStarted() const { return bFightStarted; }
 
+	// Arena 中心世界坐标，给 Nova / 大招 用 / Arena center world position, used by Nova etc.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Boss|Arena")
+	FVector ArenaCenter = FVector(23270.f, 3530.f, 88.f);
+
+	UFUNCTION(BlueprintPure, Category = "Boss|Arena")
+	FVector GetArenaCenter() const { return ArenaCenter; }
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnPossess(APawn* InPawn) override;

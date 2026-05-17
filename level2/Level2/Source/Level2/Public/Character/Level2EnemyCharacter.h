@@ -51,6 +51,14 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy|Combat")
 	void OnAttackHitConfirmed(AActor* Victim);
 
+	// 锁血免疫：true 时任何掉血都自动恢复到激活那一刻的 HP
+	// Invincibility (HP-lock): any damage taken while active gets restored to value at activation
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Combat")
+	void SetInvincible(bool bNew);
+
+	UFUNCTION(BlueprintPure, Category = "Enemy|Combat")
+	bool IsInvincible() const { return bIsInvincible; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -103,4 +111,11 @@ private:
 	// 本次挥击已命中过的目标，避免单次挥击重复打 / Already-hit actors this swing, prevents duplicate hits
 	UPROPERTY()
 	TSet<TObjectPtr<AActor>> HitVictims;
+
+	// 无敌状态 + 锁血定时器 / Invincibility state + HP-lock timer
+	bool bIsInvincible = false;
+	float StoredHealthOnInvincibility = 0.f;
+	FTimerHandle InvincibilityTimerHandle;
+
+	void TickInvincibilityHealthLock();
 };
