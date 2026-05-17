@@ -81,23 +81,54 @@ void ABossAIController::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	// 持续 SetFocus 让 Boss 朝向玩家 / Keep SetFocus to face player every tick
-	UBlackboardComponent* BB = GetBlackboardComponent();
-	if (!BB)
+	if (UBlackboardComponent* BB = GetBlackboardComponent())
+	{
+		AActor* FocusTarget = Cast<AActor>(BB->GetValueAsObject(TargetActorKey));
+		if (FocusTarget)
+		{
+			if (GetFocusActor() != FocusTarget)
+			{
+				SetFocus(FocusTarget);
+				UE_LOG(LogBossAI, Verbose, TEXT("BossAIController SetFocus on %s"), *FocusTarget->GetName());
+			}
+		}
+		else if (GetFocusActor() != nullptr)
+		{
+			ClearFocus(EAIFocusPriority::Gameplay);
+		}
+	}
+
+	// 缩放动画推进 / Advance scale animation
+	if (bScalingActive && IsValid(ScalingTarget) && ScalingDuration > 0.f)
+	{
+		ScalingElapsed += DeltaTime;
+		const float Alpha = FMath::Clamp(ScalingElapsed / ScalingDuration, 0.f, 1.f);
+		const FVector NewScale = FMath::Lerp(ScalingStartScale, ScalingEndScale, Alpha);
+		ScalingTarget->SetActorScale3D(NewScale);
+		if (Alpha >= 1.f)
+		{
+			bScalingActive = false;
+		}
+	}
+}
+
+void ABossAIController::StartScaleAnimation(AActor* Target, FVector StartScale, FVector EndScale, float Duration)
+{
+	if (!Target || Duration <= 0.f)
 	{
 		return;
 	}
+	ScalingTarget = Target;
+	ScalingStartScale = StartScale;
+	ScalingEndScale = EndScale;
+	ScalingDuration = Duration;
+	ScalingElapsed = 0.f;
+	bScalingActive = true;
+	Target->SetActorScale3D(StartScale);
+}
 
-	AActor* Target = Cast<AActor>(BB->GetValueAsObject(TargetActorKey));
-	if (Target)
-	{
-		if (GetFocusActor() != Target)
-		{
-			SetFocus(Target);
-			UE_LOG(LogBossAI, Verbose, TEXT("BossAIController SetFocus on %s"), *Target->GetName());
-		}
-	}
-	else if (GetFocusActor() != nullptr)
-	{
-		ClearFocus(EAIFocusPriority::Gameplay);
-	}
+void ABossAIController::StopScaleAnimation()
+{
+	bScalingActive = false;
+	ScalingTarget = nullptr;
 }

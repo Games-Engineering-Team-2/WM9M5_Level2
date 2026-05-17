@@ -33,6 +33,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Boss|Arena")
 	FVector GetArenaCenter() const { return ArenaCenter; }
 
+	// 让某个 actor 在 Duration 秒内从 StartScale 缩放到 EndScale（Boss Tick 驱动）
+	// Animate target actor's scale over Duration seconds (driven by Boss controller Tick)
+	UFUNCTION(BlueprintCallable, Category = "Boss|Animation")
+	void StartScaleAnimation(AActor* Target, FVector StartScale, FVector EndScale, float Duration);
+
+	// 中断当前缩放动画 / Cancel ongoing scale animation
+	UFUNCTION(BlueprintCallable, Category = "Boss|Animation")
+	void StopScaleAnimation();
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnPossess(APawn* InPawn) override;
@@ -40,4 +49,14 @@ protected:
 	// 战斗是否已开始 / Whether fight has been triggered
 	UPROPERTY()
 	bool bFightStarted = false;
+
+	// 缩放动画状态 / Scale animation state
+	UPROPERTY()
+	TObjectPtr<AActor> ScalingTarget;
+
+	FVector ScalingStartScale = FVector::OneVector;
+	FVector ScalingEndScale = FVector::OneVector;
+	float ScalingDuration = 0.f;
+	float ScalingElapsed = 0.f;
+	bool bScalingActive = false;
 };
