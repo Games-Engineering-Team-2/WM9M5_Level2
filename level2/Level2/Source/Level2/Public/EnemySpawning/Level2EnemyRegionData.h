@@ -41,4 +41,7 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Spawning")
 	float maxDist;
+
+	UPROPERTY(EditAnywhere, Category = "Spawning")
+	float desiredDist;
 };

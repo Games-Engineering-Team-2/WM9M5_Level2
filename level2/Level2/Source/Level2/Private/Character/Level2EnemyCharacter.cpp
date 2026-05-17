@@ -7,6 +7,7 @@
 #include "BrainComponent.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include <EnemySpawning/Level2EnemySpawnSubsystem.h>
 
 ALevel2EnemyCharacter::ALevel2EnemyCharacter()
 {
@@ -36,6 +37,14 @@ void ALevel2EnemyCharacter::EndSelf()
 	{
 		MoveComp->StopMovementImmediately();
 		MoveComp->DisableMovement();
+	}
+
+	UWorld* world = GetWorld();
+	if (world)
+	{
+		ULevel2EnemySpawnSubsystem* spawnSubsystem = world->GetSubsystem<ULevel2EnemySpawnSubsystem>();
+		if (spawnSubsystem)
+			spawnSubsystem->enemyDied(this);
 	}
 
 	bUseControllerRotationYaw = false;
