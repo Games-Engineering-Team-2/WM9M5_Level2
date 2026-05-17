@@ -5,9 +5,20 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Level2EnemyRegionData.h"
+#include "Level2SpawnRegion.h"
+#include "Level2SpawnProfile.h"
 #include "Level2ScriptedEnemySpawn.h"
 #include "Engine/StreamableManager.h"
 #include "Level2EnemySpawnSubsystem.generated.h"
+
+struct ActiveRegion
+{
+	TObjectPtr<ULevel2SpawnProfile> spawnProfile;
+	FTimerHandle timerHandle;
+
+	TMap<TSoftClassPtr<ALevel2EnemyCharacter>, unsigned int> enemyCountByType;
+	unsigned int enemyCount;
+};
 
 /**
  * 
@@ -19,33 +30,67 @@ class LEVEL2_API ULevel2EnemySpawnSubsystem : public UWorldSubsystem
 
 private:
 	TWeakObjectPtr<APawn> cachedPlayerPtr;
-	ULevel2EnemyRegionData* currentRegionData;
-
-	TMap<TSoftClassPtr<ALevel2EnemyCharacter>, unsigned int> currentEnemyCountByType;
-	unsigned int currentEnemyCount;
-	FTimerHandle timerHandle;
-
-	void spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position);
-	TSoftClassPtr<ALevel2EnemyCharacter> getRandomEnemy();
-	void spawnCluster(unsigned int clusterSize);
-	void handleTimer();
 	APawn* getPlayerPtr();
+
+	//spawning regions
+	ActiveRegion ambientRegion;
+	TObjectPtr<ULevel2EnemyRegionData> ambientRegionData;
+	TMap<TWeakObjectPtr<ALevel2SpawnRegion>, ActiveRegion> activeRegions;
+
+	//enemy tracking
+	TSet<TWeakObjectPtr<ALevel2EnemyCharacter>> enemySet;
+	TMap<TWeakObjectPtr<ALevel2EnemyCharacter>, ActiveRegion*> enemyRegions;
+	TMap<TSoftClassPtr<ALevel2EnemyCharacter>, unsigned int> enemyCountByType;
+	unsigned int enemyCount;
+
+	TSet<TObjectPtr<ULevel2ScriptedEnemySpawn>> triggeredSpawns;
+
+	void spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, ActiveRegion& region);
+	void spawnAmbientCluster(unsigned int clusterSize);
+	void spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region);
+	void handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ActiveRegion& region);
+
+	TSoftClassPtr<ALevel2EnemyCharacter> getRandomEnemy(ActiveRegion& region);
+
+	void handleAmbientTimer();
+	void handleRegionTimer(TWeakObjectPtr<ALevel2SpawnRegion> region);
 
 	void preloadEnemyType(TSoftClassPtr<ALevel2EnemyCharacter> type);
 
-	void startSpawning();
-	void stopSpawning();
-
-	TSet<TWeakObjectPtr<ALevel2EnemyCharacter>> enemySet;
-
 public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
-	void updateSpawnValues(ULevel2EnemyRegionData* data);
+	void updateAmbientRegion(ULevel2EnemyRegionData* region);
+
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
-	void handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data);
+	void updateAmbientProfile(ULevel2SpawnProfile* profile);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void updateAmbientSpawns(ULevel2EnemyRegionData* region, ULevel2SpawnProfile* profile);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void handleAmbientScriptedSpawns(ULevel2ScriptedEnemySpawn* data);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void handleRegionScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ALevel2SpawnRegion* region);
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void pauseSpawning(bool newState);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void startSpawning(ALevel2SpawnRegion* region);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void stopSpawning(ALevel2SpawnRegion* region);
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void startAmbientSpawning();
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void stopAmbientSpawning();
+
 	void enemyDied(TWeakObjectPtr<ALevel2EnemyCharacter> enemy);
 
 	const TSet<TWeakObjectPtr<ALevel2EnemyCharacter>>& getAllEnemies();
