@@ -3,16 +3,31 @@
 
 #include "Character/Level2EnemyCharacter.h"
 #include "AI/EnemyAIController.h"
+#include "AbilitySystem/Level2AttributeSet.h"
+#include "AbilitySystemComponent.h"
 #include "DataAssets/StartUpData/Level2DataAssets_EnemyStartUpDat.h"
 #include "BrainComponent.h"
 #include "AIController.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include <EnemySpawning/Level2EnemySpawnSubsystem.h>
+#include "Components/BoxComponent.h"
+#include "TimerManager.h"
 
 ALevel2EnemyCharacter::ALevel2EnemyCharacter()
 {
 	AIControllerClass = AEnemyAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+
+	// 攻击碰撞箱默认关闭，挥击时由 BP 调 Enable 开启 / Hitbox off by default, toggled by BP via Enable/Disable
+	AttackHitbox = CreateDefaultSubobject<UBoxComponent>(TEXT("AttackHitbox"));
+	AttackHitbox->SetupAttachment(GetMesh());
+	AttackHitbox->SetBoxExtent(FVector(50.f, 50.f, 50.f));
+	AttackHitbox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	AttackHitbox->SetCollisionObjectType(ECC_WorldDynamic);
+	AttackHitbox->SetCollisionResponseToAllChannels(ECR_Ignore);
+	AttackHitbox->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+	AttackHitbox->SetGenerateOverlapEvents(false);
 }
 
 void ALevel2EnemyCharacter::EndSelf()
@@ -76,5 +91,98 @@ void ALevel2EnemyCharacter::BeginPlay()
 	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
 	{
 		MoveComp->MaxWalkSpeed = MoveSpeed;
+	}
+
+	// 把碰撞箱挂到 BP 配置的 socket / Attach hitbox to BP-configured socket
+	if (AttackHitbox && AttackHitboxSocket != NAME_None)
+	{
+		AttackHitbox->AttachToComponent(GetMesh(),
+			FAttachmentTransformRules::SnapToTargetNotIncludingScale, AttackHitboxSocket);
+	}
+
+	// 绑 overlap 回调 / Bind overlap delegate
+	if (AttackHitbox)
+	{
+		AttackHitbox->OnComponentBeginOverlap.AddDynamic(this, &ALevel2EnemyCharacter::HandleHitboxOverlap);
+	}
+}
+
+void ALevel2EnemyCharacter::EnableAttackHitbox()
+{
+	if (!AttackHitbox) return;
+	HitVictims.Empty();  // 新一轮挥击，清已命中列表 / new swing, clear hit list
+	AttackHitbox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	AttackHitbox->SetGenerateOverlapEvents(true);
+}
+
+void ALevel2EnemyCharacter::DisableAttackHitbox()
+{
+	if (!AttackHitbox) return;
+	AttackHitbox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	AttackHitbox->SetGenerateOverlapEvents(false);
+}
+
+void ALevel2EnemyCharacter::HandleHitboxOverlap(UPrimitiveComponent* OverlappedComponent,
+	AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
+	bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (!OtherActor || OtherActor == this) return;
+	if (HitVictims.Contains(OtherActor)) return;  // 已命中过本次挥击 / already hit this swing
+	HitVictims.Add(OtherActor);
+	OnAttackHitConfirmed(OtherActor);  // 让 BP 实现伤害 / BP applies damage
+}
+
+void ALevel2EnemyCharacter::SetInvincible(bool bNew)
+{
+	if (bIsInvincible == bNew)
+	{
+		return;
+	}
+	bIsInvincible = bNew;
+
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	UWorld* World = GetWorld();
+
+	if (bNew)
+	{
+		// 记下当前 HP，免疫期就锁在这个值 / Snapshot HP, lock to this value during invincibility
+		if (ASC)
+		{
+			StoredHealthOnInvincibility = ASC->GetNumericAttribute(
+				ULevel2AttributeSet::GetCurrentHealthAttribute());
+		}
+		if (World)
+		{
+			World->GetTimerManager().SetTimer(InvincibilityTimerHandle, this,
+				&ALevel2EnemyCharacter::TickInvincibilityHealthLock, 0.05f, true);
+		}
+	}
+	else
+	{
+		if (World)
+		{
+			World->GetTimerManager().ClearTimer(InvincibilityTimerHandle);
+		}
+	}
+}
+
+void ALevel2EnemyCharacter::TickInvincibilityHealthLock()
+{
+	if (!bIsInvincible)
+	{
+		return;
+	}
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
+
+	const float Current = ASC->GetNumericAttribute(ULevel2AttributeSet::GetCurrentHealthAttribute());
+	// HP <= 0 不再锁，让正常死亡流程走 / Stop locking if dying naturally
+	if (Current > 0.f && Current < StoredHealthOnInvincibility)
+	{
+		ASC->SetNumericAttributeBase(ULevel2AttributeSet::GetCurrentHealthAttribute(),
+			StoredHealthOnInvincibility);
 	}
 }

@@ -5,6 +5,7 @@
 #include "Character/Level2HeroCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Level2GameplayTags.h"
 void ULevel2HeroAnimInstance::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
@@ -66,9 +67,23 @@ void ULevel2HeroAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 	AimYaw = DeltaRot.Yaw;
 	AimPitch = DeltaRot.Pitch;
-	if(OwningHeroCharacter->bIsRunning)
+	NormalPitch = 0.f;
+	if(OwningHeroCharacter->DoesActorHaveTag(Level2GameplayTags::Player_Status_Running))
 	{
-		AimPitch += RunningAdd;
+		//AimPitch += RunningAdd;
+		NormalPitch = DynamicPitch;
+	}
+	if (OwningHeroCharacter->DoesActorHaveTag(Level2GameplayTags::Player_Status_Reloading)) {
+		NormalPitch = 0.f;
+	}
+	if (!OwningHeroCharacter->bIsRunning)
+	{
+		//AimPitch += RunningAdd;
+		NormalPitch = 0.f;
+	}
+	if(!ShouldChangePitch)
+	{
+		AimPitch = 0;
 	}
 }
 

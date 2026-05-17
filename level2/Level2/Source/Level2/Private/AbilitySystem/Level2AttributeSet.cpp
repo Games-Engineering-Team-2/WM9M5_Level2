@@ -30,29 +30,34 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 	{
 		OwningActor->RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_EmptyGrenade);
 	}
+	
 	if (CurrentDamageValue > 0.f)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Enemy be damage"));
-
-		SetDamageTaken(0.f);
-		SetCurrentHealth(FMath::Clamp(CurrentHealthValue - CurrentDamageValue, 0.0f, GetMaxHealth()));
-		CurrentHealthValue = GetCurrentHealth();
-		FGameplayEventData Payload;
-		Payload.EventTag = Level2GameplayTags::Player_Event_Behit;
-		Payload.Instigator = OwningActor;
-		Payload.Target = OwningActor;
-
-		OwningActor->GetAbilitySystemComponent()->HandleGameplayEvent(
-			Level2GameplayTags::Player_Event_Behit,
-			&Payload
-		);
-		
-		if (CurrentHealthValue <= 0.f) {
-			UE_LOG(LogTemp, Warning, TEXT("Enemy Dead"));
-			OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Shared_Status_Dead);
+		//UE_LOG(LogTemp, Warning, TEXT("Enemy be damage"));
+		if(OwningActor->DoesActorHaveTag(Level2GameplayTags::Player_Status_Invincible))
+		{
+			SetDamageTaken(0.f);
+			
 		}
-	}
+		else {
+			SetDamageTaken(0.f);
+			SetCurrentHealth(FMath::Clamp(CurrentHealthValue - CurrentDamageValue, 0.0f, GetMaxHealth()));
+			CurrentHealthValue = GetCurrentHealth();
+			FGameplayEventData Payload;
+			Payload.EventTag = Level2GameplayTags::Player_Event_Behit;
+			Payload.Instigator = OwningActor;
+			Payload.Target = OwningActor;
 
+			OwningActor->GetAbilitySystemComponent()->HandleGameplayEvent(Level2GameplayTags::Player_Event_Behit, &Payload);
+
+			if (CurrentHealthValue <= 0.f) {
+				//UE_LOG(LogTemp, Warning, TEXT("Enemy Dead"));
+				OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Shared_Status_Dead);
+			}
+		}
+
+		}
+		
 	if (CurrentHealthValue > GetMaxHealth())
 	{
 		SetCurrentHealth(GetMaxHealth());
