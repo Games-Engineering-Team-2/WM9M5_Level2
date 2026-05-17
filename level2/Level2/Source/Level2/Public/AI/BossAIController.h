@@ -42,6 +42,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Boss|Animation")
 	void StopScaleAnimation();
 
+	// Nova 爆发：从 ExplosionCenter 到玩家做 LineTrace，被掩体挡住玩家安全，否则应用 KillEffect 秒杀
+	// Nova detonation: linetrace from explosion to player. Covered = safe; clear = apply KillEffect (one-shot)
+	UFUNCTION(BlueprintCallable, Category = "Boss|Nova")
+	void TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect);
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnPossess(APawn* InPawn) override;

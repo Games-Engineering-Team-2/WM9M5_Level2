@@ -1,9 +1,14 @@
 #include "AI/BossAIController.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameplayEffect.h"
+#include "Kismet/GameplayStatics.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
 #include "Perception/AISenseConfig_Sight.h"
@@ -131,4 +136,61 @@ void ABossAIController::StopScaleAnimation()
 {
 	bScalingActive = false;
 	ScalingTarget = nullptr;
+}
+
+void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect)
+{
+	if (!KillEffect)
+	{
+		UE_LOG(LogBossAI, Warning, TEXT("TriggerNovaExplosion: KillEffect 未提供"));
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	APawn* Player = UGameplayStatics::GetPlayerPawn(World, 0);
+	APawn* Boss = GetPawn();
+	if (!Player || !Boss)
+	{
+		return;
+	}
+
+	// 视线检查：被挡 = 玩家有掩体 / LOS check
+	const FVector Start = ExplosionCenter + FVector(0.f, 0.f, 80.f);
+	const FVector End = Player->GetActorLocation() + FVector(0.f, 0.f, 80.f);
+
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(Boss);
+
+	FHitResult Hit;
+	const bool bBlocked = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+
+	// 命中的是玩家本人 = 没掩体 / If hit actor is player → no cover
+	// 命中的是别的（container/wall）= 有掩体 / If hit something else → covered
+	const bool bClearShot = !bBlocked || Hit.GetActor() == Player;
+
+	if (!bClearShot)
+	{
+		UE_LOG(LogBossAI, Log, TEXT("Nova: 玩家在掩体后，免疫"));
+		return;
+	}
+
+	// 直接命中：施加秒杀 GE / Direct hit: apply kill GE
+	UAbilitySystemComponent* PlayerASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Player);
+	UAbilitySystemComponent* BossASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Boss);
+
+	if (PlayerASC && BossASC)
+	{
+		FGameplayEffectContextHandle Context = BossASC->MakeEffectContext();
+		FGameplayEffectSpecHandle Spec = BossASC->MakeOutgoingSpec(KillEffect, 1.f, Context);
+		if (Spec.IsValid())
+		{
+			BossASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, PlayerASC);
+			UE_LOG(LogBossAI, Log, TEXT("Nova: 玩家暴露，施加秒杀效果"));
+		}
+	}
 }
