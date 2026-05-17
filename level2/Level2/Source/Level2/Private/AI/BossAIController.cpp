@@ -1,9 +1,14 @@
 #include "AI/BossAIController.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameplayEffect.h"
+#include "Kismet/GameplayStatics.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
 #include "Perception/AISenseConfig_Sight.h"
@@ -13,7 +18,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogBossAI, Log, All);
 
 ABossAIController::ABossAIController()
 {
-	// 用 BT_Boss 覆盖父类的 BT_Enemy / Override parent's BT_Enemy with BT_Boss
+	// Override parent's BT_Enemy with BT_Boss
 	static ConstructorHelpers::FObjectFinder<UBehaviorTree> BossBTFinder(
 		TEXT("/Game/EnemyAI/BT_Boss"));
 	if (BossBTFinder.Succeeded())
@@ -21,10 +26,10 @@ ABossAIController::ABossAIController()
 		BehaviorTreeAsset = BossBTFinder.Object;
 	}
 
-	// 永远不因距离丢失目标 / Never lose target by distance
+	// Never lose target by distance
 	LoseTargetDistance = 999999.f;
 
-	// 视野放大覆盖整个 Arena / Wider sight to cover whole arena
+	// Wider sight to cover whole arena
 	if (SightConfig)
 	{
 		SightConfig->SightRadius = 4000.f;
@@ -41,13 +46,13 @@ void ABossAIController::StartBossFight(AActor* PlayerActor)
 	}
 	bFightStarted = true;
 
-	// 打开视觉感知 / Wake sight
+	// Wake sight
 	if (AIPerceptionComp)
 	{
 		AIPerceptionComp->SetSenseEnabled(UAISense_Sight::StaticClass(), true);
 	}
 
-	// 直接把玩家塞进黑板（不用等感知触发）/ Set target directly, don't wait for perception
+	// Set target directly, don't wait for perception
 	if (UBlackboardComponent* BB = GetBlackboardComponent())
 	{
 		BB->SetValueAsObject(TargetActorKey, PlayerActor);
@@ -60,7 +65,7 @@ void ABossAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	// 强制配置 Boss 角色的旋转参数，不依赖 BP 默认值 / Force-configure rotation flags, don't rely on BP defaults
+	// Force-configure rotation flags, don't rely on BP defaults
 	if (ACharacter* BossChar = Cast<ACharacter>(InPawn))
 	{
 		BossChar->bUseControllerRotationYaw = true;
@@ -80,7 +85,7 @@ void ABossAIController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// 持续 SetFocus 让 Boss 朝向玩家 / Keep SetFocus to face player every tick
+	// Keep SetFocus to face player every tick
 	if (UBlackboardComponent* BB = GetBlackboardComponent())
 	{
 		AActor* FocusTarget = Cast<AActor>(BB->GetValueAsObject(TargetActorKey));
@@ -98,7 +103,7 @@ void ABossAIController::Tick(float DeltaTime)
 		}
 	}
 
-	// 缩放动画推进 / Advance scale animation
+	// Advance scale animation
 	if (bScalingActive && IsValid(ScalingTarget) && ScalingDuration > 0.f)
 	{
 		ScalingElapsed += DeltaTime;
@@ -131,4 +136,60 @@ void ABossAIController::StopScaleAnimation()
 {
 	bScalingActive = false;
 	ScalingTarget = nullptr;
+}
+
+void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect)
+{
+	if (!KillEffect)
+	{
+		UE_LOG(LogBossAI, Warning, TEXT("TriggerNovaExplosion: KillEffect not provided"));
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	APawn* Player = UGameplayStatics::GetPlayerPawn(World, 0);
+	APawn* Boss = GetPawn();
+	if (!Player || !Boss)
+	{
+		return;
+	}
+
+	// LOS check: if blocked by something other than player, player has cover
+	const FVector Start = ExplosionCenter + FVector(0.f, 0.f, 80.f);
+	const FVector End = Player->GetActorLocation() + FVector(0.f, 0.f, 80.f);
+
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(Boss);
+
+	FHitResult Hit;
+	const bool bBlocked = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+
+	// Clear shot if trace reached player or didn't hit anything
+	const bool bClearShot = !bBlocked || Hit.GetActor() == Player;
+
+	if (!bClearShot)
+	{
+		UE_LOG(LogBossAI, Log, TEXT("Nova: player behind cover, safe"));
+		return;
+	}
+
+	// Direct hit: apply kill GE
+	UAbilitySystemComponent* PlayerASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Player);
+	UAbilitySystemComponent* BossASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Boss);
+
+	if (PlayerASC && BossASC)
+	{
+		FGameplayEffectContextHandle Context = BossASC->MakeEffectContext();
+		FGameplayEffectSpecHandle Spec = BossASC->MakeOutgoingSpec(KillEffect, 1.f, Context);
+		if (Spec.IsValid())
+		{
+			BossASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, PlayerASC);
+			UE_LOG(LogBossAI, Log, TEXT("Nova: player exposed, applied kill effect"));
+		}
+	}
 }
