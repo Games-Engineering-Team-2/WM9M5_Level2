@@ -1,9 +1,15 @@
 #include "AI/BossAIController.h"
 
+#include "AbilitySystem/Level2AttributeSet.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "BehaviorTree/BehaviorTree.h"
+#include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "BrainComponent.h"
+#include "Camera/CameraShakeBase.h"
+#include "DrawDebugHelpers.h"
+#include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -121,6 +127,8 @@ void ABossAIController::StartScaleAnimation(AActor* Target, FVector StartScale, 
 {
 	if (!Target || Duration <= 0.f)
 	{
+		UE_LOG(LogBossAI, Warning, TEXT("StartScaleAnimation rejected: Target=%s Duration=%f"),
+			Target ? *Target->GetName() : TEXT("null"), Duration);
 		return;
 	}
 	ScalingTarget = Target;
@@ -130,6 +138,8 @@ void ABossAIController::StartScaleAnimation(AActor* Target, FVector StartScale, 
 	ScalingElapsed = 0.f;
 	bScalingActive = true;
 	Target->SetActorScale3D(StartScale);
+	UE_LOG(LogBossAI, Log, TEXT("StartScaleAnimation: %s from %s to %s over %fs"),
+		*Target->GetName(), *StartScale.ToString(), *EndScale.ToString(), Duration);
 }
 
 void ABossAIController::StopScaleAnimation()
@@ -138,7 +148,75 @@ void ABossAIController::StopScaleAnimation()
 	ScalingTarget = nullptr;
 }
 
-void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect)
+bool ABossAIController::IsBossBelowHealthRatio(float Threshold) const
+{
+	APawn* Boss = GetPawn();
+	if (!Boss)
+	{
+		return false;
+	}
+
+	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Boss);
+	if (!ASC)
+	{
+		return false;
+	}
+
+	const float MaxHP = ASC->GetNumericAttribute(ULevel2AttributeSet::GetMaxHealthAttribute());
+	if (MaxHP <= 0.f)
+	{
+		UE_LOG(LogBossAI, Verbose, TEXT("IsBossBelowHealthRatio: MaxHP not initialized, returning false"));
+		return false;
+	}
+
+	const float CurrentHP = ASC->GetNumericAttribute(ULevel2AttributeSet::GetCurrentHealthAttribute());
+	const float Ratio = CurrentHP / MaxHP;
+	const bool bBelow = Ratio < Threshold;
+
+	if (bBelow)
+	{
+		UE_LOG(LogBossAI, Log, TEXT("IsBossBelowHealthRatio: TRIGGER! HP=%.1f / Max=%.1f = %.2f < %.2f"),
+			CurrentHP, MaxHP, Ratio, Threshold);
+	}
+	return bBelow;
+}
+
+bool ABossAIController::IsASCBelowHealthRatio(UAbilitySystemComponent* ASC, float Threshold)
+{
+	if (!ASC)
+	{
+		UE_LOG(LogBossAI, Log, TEXT("IsASCBelowHealthRatio: ASC=null -> false"));
+		return false;
+	}
+	const float MaxHP = ASC->GetNumericAttribute(ULevel2AttributeSet::GetMaxHealthAttribute());
+	const float CurrentHP = ASC->GetNumericAttribute(ULevel2AttributeSet::GetCurrentHealthAttribute());
+	UE_LOG(LogBossAI, Log, TEXT("IsASCBelowHealthRatio: HP=%.2f Max=%.2f Threshold=%.2f"),
+		CurrentHP, MaxHP, Threshold);
+	if (MaxHP <= 0.f)
+	{
+		return false;
+	}
+	return (CurrentHP / MaxHP) < Threshold;
+}
+
+void ABossAIController::PauseBossBT()
+{
+	if (UBrainComponent* Brain = GetBrainComponent())
+	{
+		Brain->PauseLogic(TEXT("Nova casting"));
+	}
+}
+
+void ABossAIController::ResumeBossBT()
+{
+	if (UBrainComponent* Brain = GetBrainComponent())
+	{
+		Brain->ResumeLogic(TEXT("Nova casting"));
+	}
+}
+
+void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect,
+	AActor* DomeActor, TSubclassOf<UCameraShakeBase> ShakeClass, float ShakeScale, float ScaleSpike)
 {
 	if (!KillEffect)
 	{
@@ -159,6 +237,21 @@ void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassO
 		return;
 	}
 
+	// Visual explosion: scale-spike the dome to feel the burst
+	if (IsValid(DomeActor) && ScaleSpike > 0.f)
+	{
+		DomeActor->SetActorScale3D(FVector(ScaleSpike));
+	}
+
+	// Camera shake on player
+	if (ShakeClass)
+	{
+		if (APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0))
+		{
+			PC->ClientStartCameraShake(ShakeClass, ShakeScale);
+		}
+	}
+
 	// LOS check: if blocked by something other than player, player has cover
 	const FVector Start = ExplosionCenter + FVector(0.f, 0.f, 80.f);
 	const FVector End = Player->GetActorLocation() + FVector(0.f, 0.f, 80.f);
@@ -168,6 +261,14 @@ void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassO
 
 	FHitResult Hit;
 	const bool bBlocked = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+
+	// Visualize the cover trace for 3s (useful for tuning the explosion)
+	const FColor LineColor = (bBlocked && Hit.GetActor() != Player) ? FColor::Green : FColor::Red;
+	DrawDebugLine(World, Start, End, LineColor, false, 3.f, 0, 5.f);
+	if (bBlocked)
+	{
+		DrawDebugSphere(World, Hit.ImpactPoint, 40.f, 12, FColor::Yellow, false, 3.f, 0, 3.f);
+	}
 
 	// Clear shot if trace reached player or didn't hit anything
 	const bool bClearShot = !bBlocked || Hit.GetActor() == Player;

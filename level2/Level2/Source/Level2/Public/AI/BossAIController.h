@@ -4,6 +4,8 @@
 #include "AI/EnemyAIController.h"
 #include "BossAIController.generated.h"
 
+class UCameraShakeBase;
+
 // Boss-only AI controller: uses BT_Boss, never drops target, wider sight, auto-faces player.
 UCLASS()
 class LEVEL2_API ABossAIController : public AEnemyAIController
@@ -35,9 +37,30 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Boss|Animation")
 	void StopScaleAnimation();
 
-	// Nova detonation: linetrace from explosion to player. Covered = safe; clear = apply KillEffect (one-shot)
+	// Nova detonation: scale-spike dome + camera shake + linetrace damage. Covered = safe; clear = apply KillEffect.
 	UFUNCTION(BlueprintCallable, Category = "Boss|Nova")
-	void TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect);
+	void TriggerNovaExplosion(FVector ExplosionCenter, TSubclassOf<UGameplayEffect> KillEffect,
+		AActor* DomeActor = nullptr,
+		TSubclassOf<UCameraShakeBase> ShakeClass = nullptr,
+		float ShakeScale = 2.0f,
+		float ScaleSpike = 80.0f);
+
+	// Pause the BT so Boss stops choosing skills / moving (call during Nova charge)
+	UFUNCTION(BlueprintCallable, Category = "Boss|Control")
+	void PauseBossBT();
+
+	// Resume the BT after Nova ends
+	UFUNCTION(BlueprintCallable, Category = "Boss|Control")
+	void ResumeBossBT();
+
+	// Returns true only if Boss is properly initialized AND CurrentHealth/MaxHealth < Threshold.
+	// Returns false on uninitialized / null state to avoid premature triggers.
+	UFUNCTION(BlueprintPure, Category = "Boss|Nova")
+	bool IsBossBelowHealthRatio(float Threshold = 0.5f) const;
+
+	// Safer static helper: pass ASC directly, no null derefs on CDO.
+	UFUNCTION(BlueprintPure, Category = "Boss|Nova", meta = (DisplayName = "Is ASC Below Health Ratio"))
+	static bool IsASCBelowHealthRatio(UAbilitySystemComponent* ASC, float Threshold = 0.5f);
 
 protected:
 	virtual void Tick(float DeltaTime) override;

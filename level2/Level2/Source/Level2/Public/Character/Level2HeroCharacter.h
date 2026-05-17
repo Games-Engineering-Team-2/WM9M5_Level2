@@ -88,7 +88,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Movement")
 	void SetMaxMovementSpeed(float NewMaxWalkSpeed);
 
-	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
+	UCameraComponent* FollowCamera;
 
 protected:
 	virtual void InitializerAttributes() override;
@@ -104,8 +105,7 @@ private:
 	USpringArmComponent* CameraBoom;
 
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
-	UCameraComponent* FollowCamera;
+	
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	UInputMappingContext* DefaultMappingContext;
 
