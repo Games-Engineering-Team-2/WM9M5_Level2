@@ -37,7 +37,12 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 		if(OwningActor->DoesActorHaveTag(Level2GameplayTags::Player_Status_Invincible))
 		{
 			SetDamageTaken(0.f);
-			
+			FGameplayEventData Payload;
+			Payload.EventTag = Level2GameplayTags::Player_Event_Behit;
+			Payload.Instigator = OwningActor;
+			Payload.Target = OwningActor;
+
+			OwningActor->GetAbilitySystemComponent()->HandleGameplayEvent(Level2GameplayTags::Player_Event_Behit, &Payload);
 		}
 		else {
 			SetDamageTaken(0.f);

@@ -1,0 +1,122 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Character/Level2BasicFighter.h"
+#include "Level2DroneCharacter.generated.h"
+
+class AActor;
+class AAIController;
+class USceneComponent;
+class USphereComponent;
+class UStaticMeshComponent;
+
+/**
+ * Friendly AI-controlled drone that follows the hero in flying mode.
+ */
+UCLASS()
+class LEVEL2_API ALevel2DroneCharacter : public ALevel2BasicFighter
+{
+	GENERATED_BODY()
+
+public:
+	ALevel2DroneCharacter();
+
+	virtual void PostInitializeComponents() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Follow")
+	void SetFollowTarget(AActor* NewFollowTarget);
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Follow")
+	void ClearFollowTarget();
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Follow")
+	void RefreshFollowTargetToHero();
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Rotation")
+	void FaceTargetActor(AActor* TargetActor, float DeltaSeconds);
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Rotation")
+	void FaceWorldLocation(const FVector& TargetLocation, float DeltaSeconds);
+
+	UFUNCTION(BlueprintPure, Category = "Drone|Follow")
+	AActor* GetFollowTarget() const { return FollowTargetActor.Get(); }
+
+	UFUNCTION(BlueprintPure, Category = "Drone|Follow")
+	FVector GetFollowAnchorLocation() const;
+
+
+	virtual void BeginPlay() override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Drone")
+	TObjectPtr<USceneComponent> DroneVisualRoot;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Drone")
+	TObjectPtr<UStaticMeshComponent> DroneBodyMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Drone")
+	TObjectPtr<USceneComponent> MuzzlePoint;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Drone")
+	TObjectPtr<USphereComponent> DetectionSphere;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow")
+	bool bAutoFollowHero = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow")
+	bool bEnableFollow = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|AI")
+	TSubclassOf<AAIController> DroneAIControllerClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float FollowDistance = 250.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow")
+	FVector FollowOffset = FVector(0.f, 0.f, 120.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow")
+	bool bFollowInFrontOfView = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float ViewForwardDistance = 220.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float FollowInterpSpeed = 3.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float RotationInterpSpeed = 5.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float MaxFollowSpeed = 500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float AcceptanceRadius = 35.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Visual", meta = (ClampMin = "0.0"))
+	float VisualHeightOffset = 120.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Hover")
+	bool bEnableHoverMotion = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Hover", meta = (ClampMin = "0.0"))
+	float HoverAmplitude = 18.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Hover", meta = (ClampMin = "0.0"))
+	float HoverFrequency = 1.8f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Drone|Follow")
+	TWeakObjectPtr<AActor> FollowTargetActor;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Drone|Follow")
+	FVector CurrentMoveVelocity = FVector::ZeroVector;
+
+private:
+	void ApplyDroneAIControllerClass();
+	void UpdateFriendlyFlight(float DeltaSeconds);
+	FVector GetDesiredFollowLocation() const;
+	void UpdateHeroCollisionIgnore();
+	void UpdateVisualRootOffset();
+};
