@@ -170,7 +170,7 @@ void ALevel2ProjectileGrenade::ExplodeAndDestroy_Implementation()
 
 void ALevel2ProjectileGrenade::OnProjectileHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
-	if (!OtherActor || OtherActor == this)
+	if (ShouldIgnoreProjectileHitActor(OtherActor))
 	{
 		return;
 	}
@@ -222,7 +222,7 @@ void ALevel2ProjectileGrenade::ApplyExplosionEffectInRadius()
 			continue;
 		}
 
-		if (HitFighter == GetOwner() || HitFighter == GetInstigator())
+		if (ShouldIgnoreProjectileHitActor(HitFighter))
 		{
 			continue;
 		}
