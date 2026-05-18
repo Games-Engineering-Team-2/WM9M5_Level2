@@ -36,7 +36,7 @@ ALevel2DroneCharacter::ALevel2DroneCharacter()
 		MoveComp->BrakingDecelerationWalking = 2048.f;
 		MoveComp->MaxWalkSpeed = MaxFollowSpeed;
 		MoveComp->SetMovementMode(MOVE_Walking);
-		MoveComp->bOrientRotationToMovement = true;
+		MoveComp->bOrientRotationToMovement = false;
 		MoveComp->AirControl = 0.2f;
 		MoveComp->bUseControllerDesiredRotation = false;
 	}
@@ -72,6 +72,8 @@ void ALevel2DroneCharacter::BeginPlay()
 	{
 		MoveComp->MaxWalkSpeed = MaxFollowSpeed;
 		MoveComp->SetMovementMode(MOVE_Walking);
+		MoveComp->bOrientRotationToMovement = false;
+		MoveComp->bUseControllerDesiredRotation = false;
 	}
 
 	UpdateVisualRootOffset();
@@ -81,6 +83,8 @@ void ALevel2DroneCharacter::BeginPlay()
 	{
 		ScheduleNextRandomHeightChange();
 	}
+
+	PickNewRandomFacingDirection();
 
 	GrantDroneStartupAbilities();
 
@@ -113,7 +117,7 @@ void ALevel2DroneCharacter::Tick(float DeltaSeconds)
 	UpdateFriendlyFlight(DeltaSeconds);
 	UpdateCurrentTargetEnemy();
 	UpdateRandomHeightOffset(DeltaSeconds);
-	FaceCurrentTargetEnemy(DeltaSeconds);
+	FaceTargetOrRandomDirection(DeltaSeconds);
 }
 
 void ALevel2DroneCharacter::SetFollowTarget(AActor* NewFollowTarget)
@@ -159,6 +163,63 @@ void ALevel2DroneCharacter::FaceWorldLocation(const FVector& TargetLocation, flo
 	const FRotator DesiredRotation = FlatDirection.Rotation();
 	const FRotator SmoothedRotation = FMath::RInterpTo(GetActorRotation(), DesiredRotation, DeltaSeconds, RotationInterpSpeed);
 	SetActorRotation(SmoothedRotation);
+}
+
+void ALevel2DroneCharacter::FaceVisualRootWorldLocation(const FVector& TargetLocation, float DeltaSeconds)
+{
+	if (!DroneVisualRoot)
+	{
+		return;
+	}
+
+	const FVector VisualLocation = DroneVisualRoot->GetComponentLocation();
+	const FVector ToTarget = TargetLocation - VisualLocation;
+	if (ToTarget.IsNearlyZero())
+	{
+		return;
+	}
+
+	const FVector FlatDirection(ToTarget.X, ToTarget.Y, 0.f);
+	if (!FlatDirection.IsNearlyZero())
+	{
+		const FRotator DesiredActorRotation = FlatDirection.Rotation();
+		const FRotator SmoothedActorRotation = FMath::RInterpTo(
+			GetActorRotation(),
+			FRotator(0.f, DesiredActorRotation.Yaw, 0.f),
+			DeltaSeconds,
+			RotationInterpSpeed
+		);
+		SetActorRotation(FRotator(0.f, SmoothedActorRotation.Yaw, 0.f));
+	}
+
+	FRotator DesiredRotation = ToTarget.Rotation();
+	if (!bAimVisualRootWithPitch)
+	{
+		DesiredRotation.Pitch = 0.f;
+	}
+	else if (bClampVisualAimPitch)
+	{
+		const float MinPitch = FMath::Min(MinVisualAimPitch, MaxVisualAimPitch);
+		const float MaxPitch = FMath::Max(MinVisualAimPitch, MaxVisualAimPitch);
+		DesiredRotation.Pitch = FMath::Clamp(DesiredRotation.Pitch, MinPitch, MaxPitch);
+	}
+
+	DesiredRotation.Roll = 0.f;
+	DesiredRotation += VisualAimRotationOffset;
+
+	const FRotator SmoothedRotation = FMath::RInterpTo(
+		DroneVisualRoot->GetComponentRotation(),
+		DesiredRotation,
+		DeltaSeconds,
+		RotationInterpSpeed
+	);
+
+	DroneVisualRoot->SetWorldRotation(SmoothedRotation);
+
+	if (DroneBodyMesh)
+	{
+		DroneBodyMesh->SetWorldRotation(SmoothedRotation);
+	}
 }
 
 void ALevel2DroneCharacter::ApplyDroneAIControllerClass()
@@ -224,8 +285,6 @@ void ALevel2DroneCharacter::UpdateFriendlyFlight(float DeltaSeconds)
 	const FVector NewLocation = FMath::VInterpTo(CurrentLocation, DesiredLocation, DeltaSeconds, FollowInterpSpeed);
 	CurrentMoveVelocity = (NewLocation - CurrentLocation) / FMath::Max(DeltaSeconds, KINDA_SMALL_NUMBER);
 	SetActorLocation(NewLocation, true);
-
-	FaceWorldLocation(CurrentLocation + OffsetToTarget, DeltaSeconds);
 }
 
 FVector ALevel2DroneCharacter::GetDesiredFollowLocation() const
@@ -302,6 +361,7 @@ float ALevel2DroneCharacter::GetCurrentHeight() const
 TArray<ALevel2EnemyCharacter*> ALevel2DroneCharacter::GetAllEnemies() const
 {
 	TArray<ALevel2EnemyCharacter*> Enemies;
+	TSet<ALevel2EnemyCharacter*> UniqueEnemies;
 
 	UWorld* World = GetWorld();
 	if (!World)
@@ -310,18 +370,33 @@ TArray<ALevel2EnemyCharacter*> ALevel2DroneCharacter::GetAllEnemies() const
 	}
 
 	ULevel2EnemySpawnSubsystem* SpawnSubsystem = World->GetSubsystem<ULevel2EnemySpawnSubsystem>();
-	if (!SpawnSubsystem)
+	if (SpawnSubsystem)
 	{
-		return Enemies;
-	}
-
-	for (const TWeakObjectPtr<ALevel2EnemyCharacter>& EnemyPtr : SpawnSubsystem->getAllEnemies())
-	{
-		if (ALevel2EnemyCharacter* Enemy = EnemyPtr.Get())
+		for (const TWeakObjectPtr<ALevel2EnemyCharacter>& EnemyPtr : SpawnSubsystem->getAllEnemies())
 		{
-			Enemies.Add(Enemy);
+			if (ALevel2EnemyCharacter* Enemy = EnemyPtr.Get())
+			{
+				UniqueEnemies.Add(Enemy);
+			}
 		}
 	}
+
+	if (bIncludeWorldEnemiesWhenQueryingTargets)
+	{
+		TArray<AActor*> FoundEnemies;
+		UGameplayStatics::GetAllActorsOfClass(this, ALevel2EnemyCharacter::StaticClass(), FoundEnemies);
+
+		for (AActor* FoundEnemy : FoundEnemies)
+		{
+			if (ALevel2EnemyCharacter* Enemy = Cast<ALevel2EnemyCharacter>(FoundEnemy))
+			{
+				UniqueEnemies.Add(Enemy);
+			}
+		}
+	}
+
+	UniqueEnemies.Remove(nullptr);
+	Enemies = UniqueEnemies.Array();
 
 	return Enemies;
 }
@@ -377,6 +452,63 @@ void ALevel2DroneCharacter::FaceCurrentTargetEnemy(float DeltaSeconds)
 	FaceWorldLocation(CurrentTargetEnemy->GetActorLocation(), DeltaSeconds);
 }
 
+void ALevel2DroneCharacter::FaceTargetOrRandomDirection(float DeltaSeconds)
+{
+	if (!bFaceTargetEveryTick)
+	{
+		return;
+	}
+
+	if (IsValid(CurrentTargetEnemy))
+	{
+		if (bAimVisualRootInsteadOfActor)
+		{
+			FaceVisualRootWorldLocation(CurrentTargetEnemy->GetActorLocation(), DeltaSeconds);
+		}
+		else
+		{
+			FaceWorldLocation(CurrentTargetEnemy->GetActorLocation(), DeltaSeconds);
+		}
+		return;
+	}
+
+	if (bAimVisualRootInsteadOfActor && DroneVisualRoot)
+	{
+		const FRotator ActorTargetRotation(0.f, RandomFacingRotation.Yaw, 0.f);
+		const FRotator SmoothedActorRotation = FMath::RInterpTo(
+			GetActorRotation(),
+			ActorTargetRotation,
+			DeltaSeconds,
+			RotationInterpSpeed
+		);
+		SetActorRotation(FRotator(0.f, SmoothedActorRotation.Yaw, 0.f));
+
+		const FRotator SmoothedRotation = FMath::RInterpTo(
+			DroneVisualRoot->GetComponentRotation(),
+			RandomFacingRotation + VisualAimRotationOffset,
+			DeltaSeconds,
+			RotationInterpSpeed
+		);
+		DroneVisualRoot->SetWorldRotation(SmoothedRotation);
+
+		if (DroneBodyMesh)
+		{
+			DroneBodyMesh->SetWorldRotation(SmoothedRotation);
+		}
+	}
+	else
+	{
+		const FRotator SmoothedRotation = FMath::RInterpTo(GetActorRotation(), RandomFacingRotation, DeltaSeconds, RotationInterpSpeed);
+		SetActorRotation(FRotator(0.f, SmoothedRotation.Yaw, 0.f));
+	}
+}
+
+void ALevel2DroneCharacter::PickNewRandomFacingDirection()
+{
+	RandomFacingRotation = FRotator(0.f, FMath::FRandRange(-180.f, 180.f), 0.f);
+	ScheduleNextRandomFacingDirection();
+}
+
 void ALevel2DroneCharacter::PickNewRandomHeightOffset()
 {
 	if (!bEnableRandomHeightChange)
@@ -419,6 +551,27 @@ void ALevel2DroneCharacter::ScheduleNextRandomHeightChange()
 		RandomHeightTimerHandle,
 		this,
 		&ALevel2DroneCharacter::PickNewRandomHeightOffset,
+		FMath::Max(Interval, 0.1f),
+		false
+	);
+}
+
+void ALevel2DroneCharacter::ScheduleNextRandomFacingDirection()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	const float MinInterval = FMath::Min(RandomFacingIntervalMin, RandomFacingIntervalMax);
+	const float MaxInterval = FMath::Max(RandomFacingIntervalMin, RandomFacingIntervalMax);
+	const float Interval = FMath::FRandRange(MinInterval, MaxInterval);
+
+	World->GetTimerManager().SetTimer(
+		RandomFacingTimerHandle,
+		this,
+		&ALevel2DroneCharacter::PickNewRandomFacingDirection,
 		FMath::Max(Interval, 0.1f),
 		false
 	);
