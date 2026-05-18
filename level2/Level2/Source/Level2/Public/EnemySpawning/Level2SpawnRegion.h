@@ -21,6 +21,9 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Spawning")
 	float desiredDist;
+
+	UPROPERTY(EditAnywhere, Category = "Spawning")
+	float stepSize;
 	
 public:	
 	// Sets default values for this actor's properties

@@ -18,6 +18,12 @@ struct ActiveRegion
 
 	TMap<TSoftClassPtr<ALevel2EnemyCharacter>, unsigned int> enemyCountByType;
 	unsigned int enemyCount;
+	unsigned int myID;
+
+	ActiveRegion(unsigned int id) : myID(id), enemyCount(0)
+	{
+
+	}
 };
 
 /**
@@ -33,19 +39,26 @@ private:
 	APawn* getPlayerPtr();
 
 	//spawning regions
-	ActiveRegion ambientRegion;
 	TObjectPtr<ULevel2EnemyRegionData> ambientRegionData;
-	TMap<TWeakObjectPtr<ALevel2SpawnRegion>, ActiveRegion> activeRegions;
+	TMap<TWeakObjectPtr<ALevel2SpawnRegion>, unsigned int> regionMap;
+	TArray<ActiveRegion> loadedRegions;
+
+	ActiveRegion& getOrCreateRegion(TWeakObjectPtr<ALevel2SpawnRegion> region);
 
 	//enemy tracking
 	TSet<TWeakObjectPtr<ALevel2EnemyCharacter>> enemySet;
-	TMap<TWeakObjectPtr<ALevel2EnemyCharacter>, ActiveRegion*> enemyRegions;
+	TMap<TWeakObjectPtr<ALevel2EnemyCharacter>, unsigned int> enemyRegions;
 	TMap<TSoftClassPtr<ALevel2EnemyCharacter>, unsigned int> enemyCountByType;
 	unsigned int enemyCount;
 
+	//region integer mapping
+	static inline TMap<TWeakObjectPtr<ALevel2SpawnRegion>, int32> regionToInt;
+	static inline TMap<int32, TWeakObjectPtr<ALevel2SpawnRegion>> intToRegion;
+	static inline int32 regionCount = 0;
+
 	TSet<TObjectPtr<ULevel2ScriptedEnemySpawn>> triggeredSpawns;
 
-	void spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, ActiveRegion& region);
+	void spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, int regionID);
 	void spawnAmbientCluster(unsigned int clusterSize);
 	void spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region);
 	void handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ActiveRegion& region);
@@ -91,7 +104,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void stopAmbientSpawning();
 
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void cleanupEnemies(int32 cleanupRadius = 2000);
+
 	void enemyDied(TWeakObjectPtr<ALevel2EnemyCharacter> enemy);
 
 	const TSet<TWeakObjectPtr<ALevel2EnemyCharacter>>& getAllEnemies();
+
+	static TWeakObjectPtr<ALevel2SpawnRegion> getRegion(int32 index);
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 };

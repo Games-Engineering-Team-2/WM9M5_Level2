@@ -7,15 +7,10 @@
 #include "Character/Level2EnemyCharacter.h"
 #include "Components/CapsuleComponent.h"
 
-void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, ActiveRegion& region)
+void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, int regionID)
 {
     FActorSpawnParameters spawnParams;
     spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-
-    if (GEngine)
-    {
-        GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, TEXT("Spawning enemy " + enemy->GetName() + " at " + position.ToString()));
-    }
 
     ALevel2EnemyCharacter* spawned = this->GetWorld()->SpawnActor<ALevel2EnemyCharacter>(
         enemy,
@@ -24,8 +19,6 @@ void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> e
         spawnParams
     );
 
-    enemySet.Add(spawned);
-
     auto enemyType = TSoftClassPtr<ALevel2EnemyCharacter>(enemy);
 
     enemyCount++;
@@ -33,10 +26,14 @@ void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> e
         enemyCountByType.Add(enemyType, 0);
     enemyCountByType[enemyType]++;
 
+    ActiveRegion& region = loadedRegions[regionID];
     region.enemyCount++;
     if (!region.enemyCountByType.Contains(enemyType))
         region.enemyCountByType.Add(enemyType, 0);
     region.enemyCountByType[TSoftClassPtr<ALevel2EnemyCharacter>(enemy)]++;
+
+    enemySet.Add(spawned);
+    enemyRegions.Add(spawned, regionID);
 }
 
 TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(ActiveRegion& region)
@@ -45,7 +42,8 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
     for (auto& weightPair : region.spawnProfile->enemyWeights)
     {
         TSoftClassPtr<ALevel2EnemyCharacter>& type = weightPair.Key;
-        if (!region.spawnProfile->enemyCaps.Contains(type) || region.enemyCountByType[type] < region.spawnProfile->enemyCaps[type])
+
+        if (!region.spawnProfile->enemyCaps.Contains(type) || !region.enemyCountByType.Contains(type) || region.enemyCountByType[type] < region.spawnProfile->enemyCaps[type])
         {
             totalWeight += weightPair.Value;
         }
@@ -56,7 +54,7 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
     for (auto& weightPair : region.spawnProfile->enemyWeights)
     {
         TSoftClassPtr<ALevel2EnemyCharacter>& type = weightPair.Key;
-        if (!region.spawnProfile->enemyCaps.Contains(type) || region.enemyCountByType[type] < region.spawnProfile->enemyCaps[type])
+        if (!region.spawnProfile->enemyCaps.Contains(type) || !region.enemyCountByType.Contains(type) || region.enemyCountByType[type] < region.spawnProfile->enemyCaps[type])
         {
             if (selector <= weightPair.Value)
                 return type;
@@ -67,11 +65,14 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
     return nullptr;
 }
 
+#include "Components/BrushComponent.h"
+
 void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region)
 {
     TArray<TSoftClassPtr<ALevel2EnemyCharacter>> chosenTypes;
 
-    ActiveRegion& activeRegion = activeRegions[region];
+    int regionID = regionMap[region];
+    ActiveRegion& activeRegion = loadedRegions[regionID];
 
     for (unsigned int i = 0; i < clusterSize; i++)
     {
@@ -86,17 +87,18 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
 
     FEnvQueryRequest request{ region->spawnQuery, getPlayerPtr()};
 
-    FBox bounds = region->GetComponentsBoundingBox();;
-    request.SetFloatParam(FName("GridX"), bounds.GetSize()[0]);
-    request.SetFloatParam(FName("GridY"), bounds.GetSize()[1]);
+    FBox bounds = region->GetBrushComponent()->Bounds.GetBox();
+    request.SetFloatParam(FName("GridRadius"), bounds.GetSize().GetAbsMax() / 2);
+    request.SetFloatParam(FName("GridStep"), region->stepSize);
     request.SetFloatParam(FName("MinDist"), region->minDist);
     request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
+    request.SetFloatParam(FName("RegionIndex"), regionToInt[region]);
     request.SetFloatParam("x", bounds.GetCenter()[0]);
     request.SetFloatParam("y", bounds.GetCenter()[1]);
     request.SetFloatParam("z", bounds.GetCenter()[2]);
 
     TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
-    auto handleQueryResult = [chosenTypes, weakThis, &activeRegion](TSharedPtr<FEnvQueryResult> result)
+    auto handleQueryResult = [chosenTypes, weakThis, regionID](TSharedPtr<FEnvQueryResult> result)
         {
             ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
             if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
@@ -105,7 +107,7 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
             TArray<FVector> locations;
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
-                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), activeRegion);
+                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), regionID);
             }
         };
 
@@ -116,7 +118,7 @@ void ULevel2EnemySpawnSubsystem::spawnAmbientCluster(unsigned int clusterSize)
 {
     TArray<TSoftClassPtr<ALevel2EnemyCharacter>> chosenTypes;
 
-    ActiveRegion& activeRegion = ambientRegion;
+    ActiveRegion& activeRegion = loadedRegions[0];
 
     for (unsigned int i = 0; i < clusterSize; i++)
     {
@@ -145,7 +147,7 @@ void ULevel2EnemySpawnSubsystem::spawnAmbientCluster(unsigned int clusterSize)
             TArray<FVector> locations;
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
-                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), activeRegion);
+                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), 0);
             }
         };
 
@@ -154,6 +156,11 @@ void ULevel2EnemySpawnSubsystem::spawnAmbientCluster(unsigned int clusterSize)
 
 void ULevel2EnemySpawnSubsystem::handleAmbientTimer()
 {
+    ActiveRegion& ambientRegion = loadedRegions[0];
+
+    if (ambientRegion.spawnProfile == nullptr || ambientRegionData == nullptr)
+        return;
+
     if (ambientRegion.enemyCount < ambientRegion.spawnProfile->targetCount)
     {
         float bias = ambientRegion.enemyCount / (float)ambientRegion.spawnProfile->targetCount;
@@ -171,13 +178,16 @@ void ULevel2EnemySpawnSubsystem::handleAmbientTimer()
 
 void ULevel2EnemySpawnSubsystem::handleRegionTimer(TWeakObjectPtr<ALevel2SpawnRegion> region)
 {
-    if (!region.IsValid() || !activeRegions.Contains(region))
+    if (!region.IsValid() || !regionMap.Contains(region))
     {
         //TODO: handle invalid regions
         return;
     }
 
-    ActiveRegion& activeRegion = activeRegions[region];
+    ActiveRegion& activeRegion = loadedRegions[regionMap[region]];
+
+    if (activeRegion.spawnProfile == nullptr)
+        return;
 
     if (activeRegion.enemyCount < activeRegion.spawnProfile->targetCount)
     {
@@ -206,14 +216,34 @@ APawn* ULevel2EnemySpawnSubsystem::getPlayerPtr()
     return cachedPlayerPtr.Get();
 }
 
+ActiveRegion& ULevel2EnemySpawnSubsystem::getOrCreateRegion(TWeakObjectPtr<ALevel2SpawnRegion> region)
+{
+    if (!regionMap.Contains(region))
+    {
+        loadedRegions.Add({ (unsigned int)loadedRegions.Num() });
+        regionMap.Add(region, loadedRegions.Num() - 1);
+        return loadedRegions.Last();
+    }
+    else
+    {
+        return loadedRegions[regionMap[region]];
+    }
+}
+
 void ULevel2EnemySpawnSubsystem::updateAmbientRegion(ULevel2EnemyRegionData* region)
 {
     ambientRegionData = region;
+    if (region == nullptr)
+        stopAmbientSpawning();
 }
 
 void ULevel2EnemySpawnSubsystem::updateAmbientProfile(ULevel2SpawnProfile* profile)
 {
-    ambientRegion.spawnProfile = profile;
+    loadedRegions[0].spawnProfile = profile;
+
+    if (profile == nullptr)
+        return stopAmbientSpawning();
+
     for (auto& enemyType : profile->enemyWeights)
     {
         preloadEnemyType(enemyType.Key);
@@ -233,12 +263,14 @@ void ULevel2EnemySpawnSubsystem::updateAmbientSpawns(ULevel2EnemyRegionData* reg
 
 void ULevel2EnemySpawnSubsystem::updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile)
 {
-    if (!activeRegions.Contains(region))
-    {
-        activeRegions.Add(region);
-        activeRegions[region].spawnProfile = profile;
-        startSpawning(region);
-    }
+    if (region == nullptr)
+        return;
+
+    if (profile == nullptr)
+        return stopSpawning(region);
+
+    getOrCreateRegion(region).spawnProfile = profile;
+    startSpawning(region);
 
     for (auto& enemyType : profile->enemyWeights)
     {
@@ -253,18 +285,23 @@ void ULevel2EnemySpawnSubsystem::preloadEnemyType(TSoftClassPtr<ALevel2EnemyChar
 
 void ULevel2EnemySpawnSubsystem::handleAmbientScriptedSpawns(ULevel2ScriptedEnemySpawn* data)
 {
-    handleScriptedSpawns(data, ambientRegion);
+    handleScriptedSpawns(data, loadedRegions[0]);
 }
 
 void ULevel2EnemySpawnSubsystem::handleRegionScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ALevel2SpawnRegion* region)
 {
-    handleScriptedSpawns(data, activeRegions[region]);
+    if (region == nullptr)
+        return;
+
+    handleScriptedSpawns(data, getOrCreateRegion(region));
 }
 
 void ULevel2EnemySpawnSubsystem::handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ActiveRegion& region)
 {
     if (triggeredSpawns.Contains(data))
         return;
+
+    int regionID = region.myID;
 
     triggeredSpawns.Add(data);
     for (auto& instance : data->spawns)
@@ -279,24 +316,15 @@ void ULevel2EnemySpawnSubsystem::handleScriptedSpawns(ULevel2ScriptedEnemySpawn*
         request.SetFloatParam("z", instance.position[2]);
         TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
 
-        auto handleQueryResult = [loadedClass, weakThis, &region](TSharedPtr<FEnvQueryResult> result)
+        auto handleQueryResult = [loadedClass, weakThis, regionID](TSharedPtr<FEnvQueryResult> result)
             {
-                if (GEngine)
-                {
-                    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, TEXT("Scripted lambda returned"));
-                }
                 ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
                 if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
                     return;
 
                 TArray<FVector> locations;
-                thisPtr->spawnEnemy(loadedClass, result->GetItemAsLocation(0), region);
+                thisPtr->spawnEnemy(loadedClass, result->GetItemAsLocation(0), regionID);
             };
-
-        if (GEngine)
-        {
-            GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, TEXT("Spawning scripted enemy " + loadedClass->GetName()));
-        }
 
         request.Execute(EEnvQueryRunMode::SingleResult, FQueryFinishedSignature::CreateLambda(handleQueryResult));
     }
@@ -306,7 +334,7 @@ void ULevel2EnemySpawnSubsystem::startAmbientSpawning()
 {
     if (UWorld* world = GetWorld())
     {
-        world->GetTimerManager().SetTimer(ambientRegion.timerHandle, this, &ULevel2EnemySpawnSubsystem::handleAmbientTimer, ambientRegion.spawnProfile->spawnRate, true);
+        world->GetTimerManager().SetTimer(loadedRegions[0].timerHandle, this, &ULevel2EnemySpawnSubsystem::handleAmbientTimer, loadedRegions[0].spawnProfile->spawnRate, true);
     }
 }
 
@@ -314,7 +342,36 @@ void ULevel2EnemySpawnSubsystem::stopAmbientSpawning()
 {
     if (UWorld* world = GetWorld())
     {
-        world->GetTimerManager().ClearTimer(ambientRegion.timerHandle);
+        world->GetTimerManager().ClearTimer(loadedRegions[0].timerHandle);
+    }
+}
+
+void ULevel2EnemySpawnSubsystem::cleanupEnemies()
+{
+    APawn* player = getPlayerPtr();
+    FVector playerPos = player->GetActorLocation();
+
+    TSet<TWeakObjectPtr<ALevel2EnemyCharacter>> toCull = {};
+
+    for (auto& enemy : enemySet)
+    {
+        if (!enemy.IsValid())
+            toCull.Add(enemy);
+        else
+        {
+            FVector enemyPos = enemy->GetActorLocation();
+            float distSq = enemyPos.DistSquared2D(enemyPos, playerPos);
+            if (distSq > 5000 * 5000 && loadedRegions[enemyRegions[enemy]].spawnProfile == nullptr)
+            {
+                toCull.Add(enemy);
+            }
+        }
+    }
+
+    for (auto& enemy : toCull)
+    {
+        enemySet.Remove(enemy);
+        enemy->EndSelf();
     }
 }
 
@@ -322,47 +379,64 @@ void ULevel2EnemySpawnSubsystem::startSpawning(ALevel2SpawnRegion* region)
 {
     if (UWorld* world = GetWorld())
     {
-        ActiveRegion activeRegion = activeRegions[region];
+        ActiveRegion activeRegion = loadedRegions[regionMap[region]];
+
+        TWeakObjectPtr<ALevel2SpawnRegion> regionPtr{ region };
 
         FTimerDelegate delegate;
         delegate.BindUObject(
             this,
             &ULevel2EnemySpawnSubsystem::handleRegionTimer,
-            TWeakObjectPtr<ALevel2SpawnRegion>(region)
+            regionPtr
         );
 
         world->GetTimerManager().SetTimer(activeRegion.timerHandle, delegate, activeRegion.spawnProfile->spawnRate, true);
+
+        int32 regionInt = regionCount++;
+        regionToInt.Add(regionPtr, regionInt);
+        intToRegion.Add(regionInt, regionPtr);
     }
 }
 
 void ULevel2EnemySpawnSubsystem::stopSpawning(ALevel2SpawnRegion* region)
 {
+    if (!regionMap.Contains(region))
+        return;
+
+    int regionID = regionMap[region];
+    ActiveRegion& aRegion = loadedRegions[regionID];
+    if (aRegion.spawnProfile == nullptr && !aRegion.timerHandle.IsValid())
+    {
+        return;
+    }
+
     if (UWorld* world = GetWorld())
     {
-        world->GetTimerManager().ClearTimer(activeRegions[region].timerHandle);
+        world->GetTimerManager().ClearTimer(aRegion.timerHandle);
+        aRegion.timerHandle.Invalidate();
     }
+
+    //int32 regionInt = regionToInt[region];
+    //regionToInt.Remove(region);
+    //intToRegion.Remove(regionInt);
+
+    aRegion.spawnProfile = nullptr;
+
+    cleanupEnemies();
 }
 
 void ULevel2EnemySpawnSubsystem::pauseSpawning(bool newState)
 {
     if (UWorld* World = GetWorld())
     {
-        if (ambientRegion.timerHandle.IsValid())
+        for (auto& region : loadedRegions)
         {
-            if (newState)
-                World->GetTimerManager().PauseTimer(ambientRegion.timerHandle);
-            else
-                World->GetTimerManager().UnPauseTimer(ambientRegion.timerHandle);
-        }
-
-        for (auto& region : activeRegions)
-        {
-            if (region.Value.timerHandle.IsValid())
+            if (region.timerHandle.IsValid())
             {
                 if (newState)
-                    World->GetTimerManager().PauseTimer(region.Value.timerHandle);
+                    World->GetTimerManager().PauseTimer(region.timerHandle);
                 else
-                    World->GetTimerManager().UnPauseTimer(region.Value.timerHandle);
+                    World->GetTimerManager().UnPauseTimer(region.timerHandle);
             }
         }
     }
@@ -374,18 +448,47 @@ void ULevel2EnemySpawnSubsystem::enemyDied(TWeakObjectPtr<ALevel2EnemyCharacter>
     {
         enemySet.Remove(enemy);
 
-        ActiveRegion* region = enemyRegions[enemy];
+        int regionID = enemyRegions[enemy];
+        ActiveRegion& region = loadedRegions[regionID];
         TSoftClassPtr<ALevel2EnemyCharacter> type{ enemy->GetClass() };
 
         enemyCount--;
         enemyCountByType[type]--;
 
-        region->enemyCount--;
-        region->enemyCountByType[type]--;
+        region.enemyCount--;
+        region.enemyCountByType[type]--;
     }
 }
 
 const TSet<TWeakObjectPtr<ALevel2EnemyCharacter>>& ULevel2EnemySpawnSubsystem::getAllEnemies()
 {
     return enemySet;
+}
+
+
+TWeakObjectPtr<ALevel2SpawnRegion> ULevel2EnemySpawnSubsystem::getRegion(int32 index)
+{
+    //if (GEngine)
+    //{
+    //    FString indexStr = FString::FromInt(index);
+    //    FString name = intToRegion.Contains(index) ? intToRegion[index]->GetActorNameOrLabel() : "???";
+    //    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Region index ") + indexStr + FString(" maps to ") + name);
+    //}
+    if (intToRegion.Contains(index))
+    {
+        auto toReturn = intToRegion[index];
+        if (toReturn.IsValid())
+            return toReturn;
+        else
+            return nullptr;
+    }
+    return nullptr;
+}
+
+void ULevel2EnemySpawnSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+    intToRegion = {};
+    regionToInt = {};
+    regionCount = 0;
+    loadedRegions.Add({0});
 }
