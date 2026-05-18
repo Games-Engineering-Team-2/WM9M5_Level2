@@ -9,6 +9,7 @@
 class AActor;
 class AAIController;
 class ALevel2EnemyCharacter;
+class ULevel2DataAssets_DroneStartUpData;
 class USceneComponent;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -26,6 +27,7 @@ public:
 
 	virtual void PostInitializeComponents() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void PossessedBy(AController* NewController) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Drone|Follow")
 	void SetFollowTarget(AActor* NewFollowTarget);
@@ -48,6 +50,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Drone|Follow")
 	FVector GetFollowAnchorLocation() const;
 
+	UFUNCTION(BlueprintPure, Category = "Drone|Movement")
+	float GetCurrentHeight() const;
+
 	UFUNCTION(BlueprintPure, Category = "Drone|Targeting")
 	TArray<ALevel2EnemyCharacter*> GetAllEnemies() const;
 
@@ -56,6 +61,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Drone|Targeting")
 	void FaceCurrentTargetEnemy(float DeltaSeconds);
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Height")
+	void PickNewRandomHeightOffset();
 
 
 	virtual void BeginPlay() override;
@@ -83,6 +91,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|AI")
 	bool bIsLeft = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Drone|CharacterData")
+	TSoftObjectPtr<ULevel2DataAssets_DroneStartUpData> DroneStartUpData;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Targeting", meta = (ClampMin = "0.0"))
 	float TargetSearchRadius = 500.f;
@@ -117,6 +128,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Visual", meta = (ClampMin = "0.0"))
 	float VisualHeightOffset = 120.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Height")
+	bool bEnableRandomHeightChange = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Height", meta = (ClampMin = "0.0"))
+	float MinRandomVisualHeightOffset = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Height", meta = (ClampMin = "0.0"))
+	float MaxRandomVisualHeightOffset = 220.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Height", meta = (ClampMin = "0.0"))
+	float RandomHeightIntervalMin = 5.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Height", meta = (ClampMin = "0.0"))
+	float RandomHeightIntervalMax = 7.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Height", meta = (ClampMin = "0.0"))
+	float HeightInterpSpeed = 1.5f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Drone|Height")
+	float TargetVisualHeightOffset = 120.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Hover")
 	bool bEnableHoverMotion = false;
 
@@ -134,9 +166,15 @@ public:
 
 private:
 	void ApplyDroneAIControllerClass();
+	void GrantDroneStartupAbilities();
 	void UpdateFriendlyFlight(float DeltaSeconds);
 	void UpdateCurrentTargetEnemy();
+	void UpdateRandomHeightOffset(float DeltaSeconds);
+	void ScheduleNextRandomHeightChange();
 	FVector GetDesiredFollowLocation() const;
 	void UpdateHeroCollisionIgnore();
 	void UpdateVisualRootOffset();
+
+	bool bDroneStartupAbilitiesGranted = false;
+	FTimerHandle RandomHeightTimerHandle;
 };

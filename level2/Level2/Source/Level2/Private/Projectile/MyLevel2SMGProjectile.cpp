@@ -10,9 +10,9 @@
 
 void AMyLevel2SMGProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
-	if (!OtherActor || OtherActor == this)
+	if (ShouldIgnoreProjectileHitActor(OtherActor))
 	{
-		//return;
+		return;
 	}
 
 	ALevel2BasicFighter* HitFighter = Cast<ALevel2BasicFighter>(OtherActor);

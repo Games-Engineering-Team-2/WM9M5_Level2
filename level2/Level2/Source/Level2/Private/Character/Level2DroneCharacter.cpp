@@ -9,10 +9,12 @@
 #include "Components/SceneComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "DataAssets/StartUpData/Level2DataAssets_DroneStartUpData.h"
 #include "EnemySpawning/Level2EnemySpawnSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 
 ALevel2DroneCharacter::ALevel2DroneCharacter()
 {
@@ -73,6 +75,14 @@ void ALevel2DroneCharacter::BeginPlay()
 	}
 
 	UpdateVisualRootOffset();
+	TargetVisualHeightOffset = VisualHeightOffset;
+
+	if (bEnableRandomHeightChange)
+	{
+		ScheduleNextRandomHeightChange();
+	}
+
+	GrantDroneStartupAbilities();
 
 	if (bAutoFollowHero)
 	{
@@ -89,12 +99,20 @@ void ALevel2DroneCharacter::PostInitializeComponents()
 	Super::PostInitializeComponents();
 }
 
+void ALevel2DroneCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	GrantDroneStartupAbilities();
+}
+
 void ALevel2DroneCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
 	UpdateFriendlyFlight(DeltaSeconds);
 	UpdateCurrentTargetEnemy();
+	UpdateRandomHeightOffset(DeltaSeconds);
 	FaceCurrentTargetEnemy(DeltaSeconds);
 }
 
@@ -148,6 +166,20 @@ void ALevel2DroneCharacter::ApplyDroneAIControllerClass()
 	if (DroneAIControllerClass)
 	{
 		AIControllerClass = DroneAIControllerClass;
+	}
+}
+
+void ALevel2DroneCharacter::GrantDroneStartupAbilities()
+{
+	if (bDroneStartupAbilitiesGranted || DroneStartUpData.IsNull() || !Level2AbilitySystemComponent)
+	{
+		return;
+	}
+
+	if (ULevel2DataAssets_DroneStartUpData* LoadedData = DroneStartUpData.LoadSynchronous())
+	{
+		LoadedData->GiveToAbilitySystemComponent(Level2AbilitySystemComponent);
+		bDroneStartupAbilitiesGranted = true;
 	}
 }
 
@@ -262,6 +294,11 @@ FVector ALevel2DroneCharacter::GetFollowAnchorLocation() const
 	return GetDesiredFollowLocation();
 }
 
+float ALevel2DroneCharacter::GetCurrentHeight() const
+{
+	return GetActorLocation().Z;
+}
+
 TArray<ALevel2EnemyCharacter*> ALevel2DroneCharacter::GetAllEnemies() const
 {
 	TArray<ALevel2EnemyCharacter*> Enemies;
@@ -338,6 +375,53 @@ void ALevel2DroneCharacter::FaceCurrentTargetEnemy(float DeltaSeconds)
 	}
 
 	FaceWorldLocation(CurrentTargetEnemy->GetActorLocation(), DeltaSeconds);
+}
+
+void ALevel2DroneCharacter::PickNewRandomHeightOffset()
+{
+	if (!bEnableRandomHeightChange)
+	{
+		return;
+	}
+
+	const float MinHeight = FMath::Min(MinRandomVisualHeightOffset, MaxRandomVisualHeightOffset);
+	const float MaxHeight = FMath::Max(MinRandomVisualHeightOffset, MaxRandomVisualHeightOffset);
+	TargetVisualHeightOffset = FMath::FRandRange(MinHeight, MaxHeight);
+
+	ScheduleNextRandomHeightChange();
+}
+
+void ALevel2DroneCharacter::UpdateRandomHeightOffset(float DeltaSeconds)
+{
+	if (!bEnableRandomHeightChange)
+	{
+		UpdateVisualRootOffset();
+		return;
+	}
+
+	VisualHeightOffset = FMath::FInterpTo(VisualHeightOffset, TargetVisualHeightOffset, DeltaSeconds, HeightInterpSpeed);
+	UpdateVisualRootOffset();
+}
+
+void ALevel2DroneCharacter::ScheduleNextRandomHeightChange()
+{
+	UWorld* World = GetWorld();
+	if (!World || !bEnableRandomHeightChange)
+	{
+		return;
+	}
+
+	const float MinInterval = FMath::Min(RandomHeightIntervalMin, RandomHeightIntervalMax);
+	const float MaxInterval = FMath::Max(RandomHeightIntervalMin, RandomHeightIntervalMax);
+	const float Interval = FMath::FRandRange(MinInterval, MaxInterval);
+
+	World->GetTimerManager().SetTimer(
+		RandomHeightTimerHandle,
+		this,
+		&ALevel2DroneCharacter::PickNewRandomHeightOffset,
+		FMath::Max(Interval, 0.1f),
+		false
+	);
 }
 
 void ALevel2DroneCharacter::UpdateHeroCollisionIgnore()

@@ -28,19 +28,13 @@ ABossEnergyBallProjectile::ABossEnergyBallProjectile()
 void ABossEnergyBallProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
-	if (!OtherActor || OtherActor == this)
+	if (ShouldIgnoreProjectileHitActor(OtherActor))
 	{
 		return;
 	}
 
 	// Don't let energy balls destroy each other
 	if (OtherActor->IsA<ABossEnergyBallProjectile>())
-	{
-		return;
-	}
-
-	// Don't destroy on the shooter (Boss who fired us)
-	if (OtherActor == GetOwner() || OtherActor == GetInstigator())
 	{
 		return;
 	}

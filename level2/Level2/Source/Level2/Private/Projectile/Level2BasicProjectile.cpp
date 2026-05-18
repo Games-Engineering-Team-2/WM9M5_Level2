@@ -1,8 +1,10 @@
 #include "Projectile/Level2BasicProjectile.h"
+#include "Character/Level2HeroCharacter.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "DrawDebugHelpers.h"
+#include "Kismet/GameplayStatics.h"
 ALevel2BasicProjectile::ALevel2BasicProjectile()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -43,6 +45,29 @@ ALevel2BasicProjectile::ALevel2BasicProjectile()
 void ALevel2BasicProjectile::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (!CollisionComponent)
+	{
+		return;
+	}
+
+	if (AActor* OwnerActor = GetOwner())
+	{
+		CollisionComponent->IgnoreActorWhenMoving(OwnerActor, true);
+	}
+
+	if (APawn* InstigatorPawn = GetInstigator())
+	{
+		CollisionComponent->IgnoreActorWhenMoving(InstigatorPawn, true);
+	}
+
+	if (!bCanCollideWithHero)
+	{
+		if (AActor* HeroActor = UGameplayStatics::GetActorOfClass(this, ALevel2HeroCharacter::StaticClass()))
+		{
+			CollisionComponent->IgnoreActorWhenMoving(HeroActor, true);
+		}
+	}
 }
 
 void ALevel2BasicProjectile::Tick(float DeltaTime)
@@ -52,7 +77,7 @@ void ALevel2BasicProjectile::Tick(float DeltaTime)
 
 void ALevel2BasicProjectile::OnProjectileHit(UPrimitiveComponent* HitComp,AActor* OtherActor,UPrimitiveComponent* OtherComp,FVector NormalImpulse,const FHitResult& Hit)
 {
-	if (!OtherActor || OtherActor == this)
+	if (ShouldIgnoreProjectileHitActor(OtherActor))
 	{
 		return;
 	}
@@ -60,3 +85,17 @@ void ALevel2BasicProjectile::OnProjectileHit(UPrimitiveComponent* HitComp,AActor
 	Destroy();
 }
 
+bool ALevel2BasicProjectile::ShouldIgnoreProjectileHitActor(AActor* OtherActor) const
+{
+	if (!OtherActor || OtherActor == this || OtherActor == GetOwner() || OtherActor == GetInstigator())
+	{
+		return true;
+	}
+
+	if (!bCanCollideWithHero && OtherActor->IsA<ALevel2HeroCharacter>())
+	{
+		return true;
+	}
+
+	return false;
+}
