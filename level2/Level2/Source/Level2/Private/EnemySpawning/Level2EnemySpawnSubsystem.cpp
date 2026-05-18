@@ -346,7 +346,7 @@ void ULevel2EnemySpawnSubsystem::stopAmbientSpawning()
     }
 }
 
-void ULevel2EnemySpawnSubsystem::cleanupEnemies()
+void ULevel2EnemySpawnSubsystem::cleanupEnemies(int32 cleanupRadius)
 {
     APawn* player = getPlayerPtr();
     FVector playerPos = player->GetActorLocation();
