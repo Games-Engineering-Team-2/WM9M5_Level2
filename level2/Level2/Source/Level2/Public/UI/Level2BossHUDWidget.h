@@ -51,5 +51,11 @@ protected:
 	UPROPERTY()
 	TWeakObjectPtr<UAbilitySystemComponent> CachedBossASC;
 
+	// Higher = snappier. 3-5 feels smooth, 10+ feels near-instant.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss HUD", meta = (ClampMin = "0.1"))
+	float HealthBarInterpSpeed = 4.f;
+
+	float DisplayedHealthPercent = 1.f;
+
 	FTimerHandle HideWarningTimerHandle;
 };
