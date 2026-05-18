@@ -47,13 +47,24 @@ void ABossEnergyBallProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AA
 
 	if (DamageEffect)
 	{
-		if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor))
+		UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor);
+
+		AActor* SourceActor = GetInstigator();
+		if (!SourceActor)
 		{
-			FGameplayEffectContextHandle Context = TargetASC->MakeEffectContext();
-			FGameplayEffectSpecHandle Spec = TargetASC->MakeOutgoingSpec(DamageEffect, 1.f, Context);
+			SourceActor = GetOwner();
+		}
+		UAbilitySystemComponent* SourceASC = SourceActor
+			? UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(SourceActor)
+			: nullptr;
+
+		if (TargetASC && SourceASC)
+		{
+			FGameplayEffectContextHandle Context = SourceASC->MakeEffectContext();
+			FGameplayEffectSpecHandle Spec = SourceASC->MakeOutgoingSpec(DamageEffect, 1.f, Context);
 			if (Spec.IsValid())
 			{
-				TargetASC->ApplyGameplayEffectSpecToSelf(*Spec.Data);
+				SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, TargetASC);
 			}
 		}
 	}
