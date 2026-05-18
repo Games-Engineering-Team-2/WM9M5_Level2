@@ -4,7 +4,9 @@
 #include "AbilitySystem/AbilitySystem/Level2HeroGameplayAbility.h"
 #include "AbilitySystem/Level2AttributeSet.h"
 #include "AbilitySystem/Level2AbilitySystemComponent.h"
+#include "Character/Level2DroneCharacter.h"
 #include "Character/Level2HeroCharacter.h"
+#include "EngineUtils.h"
 #include "Weapon/Level2HeroWeapon.h"
 ALevel2HeroCharacter* ULevel2HeroGameplayAbility::GetHeroCharacterFromActorInfo()
 {
@@ -12,6 +14,28 @@ ALevel2HeroCharacter* ULevel2HeroGameplayAbility::GetHeroCharacterFromActorInfo(
 		CachedLevel2HeroCharacter = Cast<ALevel2HeroCharacter>(CurrentActorInfo->AvatarActor);
 	}
 	return CachedLevel2HeroCharacter.IsValid() ? CachedLevel2HeroCharacter.Get() : nullptr;
+}
+
+ALevel2DroneCharacter* ULevel2HeroGameplayAbility::GetDroneCharacterFromActorInfo()
+{
+	if (CachedLevel2DroneCharacter.IsValid())
+	{
+		return CachedLevel2DroneCharacter.Get();
+	}
+
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+
+	for (TActorIterator<ALevel2DroneCharacter> It(World); It; ++It)
+	{
+		CachedLevel2DroneCharacter = *It;
+		return CachedLevel2DroneCharacter.Get();
+	}
+
+	return nullptr;
 }
 
 APlayerController* ULevel2HeroGameplayAbility::GetHeroControllerFromActorInfo()

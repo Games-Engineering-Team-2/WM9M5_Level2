@@ -77,6 +77,32 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Cooldown_Shotgun_Shot);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Cooldown_Grenade);
 
+	//drone input tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Input_Shot);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Input_Reload);
+
+	//drone ability tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Ability_Shot);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Ability_Reload);
+
+	//drone event tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Event_Shot);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Event_Reload);
+
+	//drone status tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Status_Reloading);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Status_EmptyAmmo);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Status_EmptyAmmunition);
+
+	//drone ammo tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Ammo_Current);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Ammo_Max);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Ammo_Reserve);
+
+	//drone cooldown tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Cooldown_Shot);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Drone_Cooldown_Reload);
+
 
 }
 

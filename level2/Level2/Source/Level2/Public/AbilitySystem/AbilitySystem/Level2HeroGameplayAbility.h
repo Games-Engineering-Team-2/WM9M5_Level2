@@ -9,6 +9,7 @@
 class ULevel2AbilitySystemComponent;
 class ALevel2HeroCharacter;
 class ALevel2HeroWeapon;
+class ALevel2DroneCharacter;
 /**
  * 
  */
@@ -19,6 +20,9 @@ class LEVEL2_API ULevel2HeroGameplayAbility : public ULevel2GameplayAbility
 	
 	UFUNCTION(BlueprintPure, Category = "Warrior|Ability")
 	ALevel2HeroCharacter* GetHeroCharacterFromActorInfo();
+
+	UFUNCTION(BlueprintPure, Category = "Warrior|Ability")
+	ALevel2DroneCharacter* GetDroneCharacterFromActorInfo();
 
 	
 	UFUNCTION(BlueprintPure, Category = "Warrior|Ability")
@@ -31,6 +35,7 @@ class LEVEL2_API ULevel2HeroGameplayAbility : public ULevel2GameplayAbility
 	bool UpdateHeroCurrentWeapon(ALevel2HeroWeapon* heroweapon);
 private:
 	TWeakObjectPtr<ALevel2HeroCharacter> CachedLevel2HeroCharacter;
+	TWeakObjectPtr<ALevel2DroneCharacter> CachedLevel2DroneCharacter;
 	TWeakObjectPtr<APlayerController> CachedLEvel2Controller;
 	TWeakObjectPtr<ALevel2HeroWeapon> CachedCurrentWeapon;
 	

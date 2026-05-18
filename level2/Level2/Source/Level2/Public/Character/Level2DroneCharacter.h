@@ -8,6 +8,7 @@
 
 class AActor;
 class AAIController;
+class ALevel2EnemyCharacter;
 class USceneComponent;
 class USphereComponent;
 class UStaticMeshComponent;
@@ -47,6 +48,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Drone|Follow")
 	FVector GetFollowAnchorLocation() const;
 
+	UFUNCTION(BlueprintPure, Category = "Drone|Targeting")
+	TArray<ALevel2EnemyCharacter*> GetAllEnemies() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Targeting")
+	ALevel2EnemyCharacter* RefreshCurrentTargetEnemy();
+
+	UFUNCTION(BlueprintCallable, Category = "Drone|Targeting")
+	void FaceCurrentTargetEnemy(float DeltaSeconds);
+
 
 	virtual void BeginPlay() override;
 
@@ -70,6 +80,15 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|AI")
 	TSubclassOf<AAIController> DroneAIControllerClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|AI")
+	bool bIsLeft = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Targeting", meta = (ClampMin = "0.0"))
+	float TargetSearchRadius = 500.f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Drone|Targeting")
+	TObjectPtr<ALevel2EnemyCharacter> CurrentTargetEnemy;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
 	float FollowDistance = 250.f;
@@ -116,6 +135,7 @@ public:
 private:
 	void ApplyDroneAIControllerClass();
 	void UpdateFriendlyFlight(float DeltaSeconds);
+	void UpdateCurrentTargetEnemy();
 	FVector GetDesiredFollowLocation() const;
 	void UpdateHeroCollisionIgnore();
 	void UpdateVisualRootOffset();

@@ -3,11 +3,13 @@
 #include "Character/Level2DroneCharacter.h"
 
 #include "AIController.h"
+#include "Character/Level2EnemyCharacter.h"
 #include "Character/Level2HeroCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "EnemySpawning/Level2EnemySpawnSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -92,6 +94,8 @@ void ALevel2DroneCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	UpdateFriendlyFlight(DeltaSeconds);
+	UpdateCurrentTargetEnemy();
+	FaceCurrentTargetEnemy(DeltaSeconds);
 }
 
 void ALevel2DroneCharacter::SetFollowTarget(AActor* NewFollowTarget)
@@ -256,6 +260,84 @@ FVector ALevel2DroneCharacter::GetDesiredFollowLocation() const
 FVector ALevel2DroneCharacter::GetFollowAnchorLocation() const
 {
 	return GetDesiredFollowLocation();
+}
+
+TArray<ALevel2EnemyCharacter*> ALevel2DroneCharacter::GetAllEnemies() const
+{
+	TArray<ALevel2EnemyCharacter*> Enemies;
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return Enemies;
+	}
+
+	ULevel2EnemySpawnSubsystem* SpawnSubsystem = World->GetSubsystem<ULevel2EnemySpawnSubsystem>();
+	if (!SpawnSubsystem)
+	{
+		return Enemies;
+	}
+
+	for (const TWeakObjectPtr<ALevel2EnemyCharacter>& EnemyPtr : SpawnSubsystem->getAllEnemies())
+	{
+		if (ALevel2EnemyCharacter* Enemy = EnemyPtr.Get())
+		{
+			Enemies.Add(Enemy);
+		}
+	}
+
+	return Enemies;
+}
+
+ALevel2EnemyCharacter* ALevel2DroneCharacter::RefreshCurrentTargetEnemy()
+{
+	CurrentTargetEnemy = nullptr;
+
+	const FVector DroneLocation = GetActorLocation();
+	const float MaxDistanceSquared = FMath::Square(TargetSearchRadius);
+	float BestDistanceSquared = MaxDistanceSquared;
+
+	for (ALevel2EnemyCharacter* Enemy : GetAllEnemies())
+	{
+		if (!IsValid(Enemy))
+		{
+			continue;
+		}
+
+		const float DistanceSquared = FVector::DistSquared(DroneLocation, Enemy->GetActorLocation());
+		if (DistanceSquared <= BestDistanceSquared)
+		{
+			BestDistanceSquared = DistanceSquared;
+			CurrentTargetEnemy = Enemy;
+		}
+	}
+
+	return CurrentTargetEnemy;
+}
+
+void ALevel2DroneCharacter::UpdateCurrentTargetEnemy()
+{
+	if (!IsValid(CurrentTargetEnemy))
+	{
+		RefreshCurrentTargetEnemy();
+		return;
+	}
+
+	const float DistanceSquared = FVector::DistSquared(GetActorLocation(), CurrentTargetEnemy->GetActorLocation());
+	if (DistanceSquared > FMath::Square(TargetSearchRadius))
+	{
+		RefreshCurrentTargetEnemy();
+	}
+}
+
+void ALevel2DroneCharacter::FaceCurrentTargetEnemy(float DeltaSeconds)
+{
+	if (!IsValid(CurrentTargetEnemy))
+	{
+		return;
+	}
+
+	FaceWorldLocation(CurrentTargetEnemy->GetActorLocation(), DeltaSeconds);
 }
 
 void ALevel2DroneCharacter::UpdateHeroCollisionIgnore()
