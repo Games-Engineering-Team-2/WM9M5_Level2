@@ -61,6 +61,32 @@ namespace Level2GameplayTags {
 	//players cooldown tags
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Shotgun_Shot, "Weapon.Cooldown.Shotgun.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Grenade, "Weapon.Cooldown.Grenade");
+
+	//drone input tags
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_Shot, "Drone.Input.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_Reload, "Drone.Input.Reload");
+
+	//drone ability tags
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_Shot, "Drone.Ability.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_Reload, "Drone.Ability.Reload");
+
+	//drone event tags
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_Shot, "Drone.Event.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_Reload, "Drone.Event.Reload");
+
+	//drone status tags
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_Reloading, "Drone.Status.Reloading");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_EmptyAmmo, "Drone.Status.EmptyAmmo");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_EmptyAmmunition, "Drone.Status.EmptyAmmunition");
+
+	//drone ammo tags
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ammo_Current, "Drone.Ammo.Current");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ammo_Max, "Drone.Ammo.Max");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ammo_Reserve, "Drone.Ammo.Reserve");
+
+	//drone cooldown tags
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_Shot, "Drone.Cooldown.Shot");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_Reload, "Drone.Cooldown.Reload");
 	
 	//shared ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Death, "Shared.Ability.Death");
