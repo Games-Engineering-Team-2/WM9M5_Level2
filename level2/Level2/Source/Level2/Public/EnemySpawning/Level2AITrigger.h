@@ -21,6 +21,9 @@ struct FRegionChange
 
     UPROPERTY(EditAnywhere, Category = "Spawning")
     TSoftObjectPtr<ULevel2SpawnProfile> profile;
+
+    UPROPERTY(EditAnywhere, Category = "Spawning")
+    int32 startingSpawns;
 };
 
 USTRUCT()
