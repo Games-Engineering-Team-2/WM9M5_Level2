@@ -13,14 +13,12 @@ void ULevel2BossHUDWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
+	// BossNameText: leave whatever the WBP designer set (no override)
+	// WarningText: hide until ShowWarning() triggers it
+
 	if (WarningText)
 	{
 		WarningText->SetVisibility(ESlateVisibility::Hidden);
-	}
-
-	if (BossNameText)
-	{
-		BossNameText->SetText(BossDisplayName);
 	}
 
 	if (HealthBar)
@@ -73,7 +71,11 @@ void ULevel2BossHUDWidget::ShowWarning(const FText& InText, float Duration)
 		return;
 	}
 
-	WarningText->SetText(InText);
+	// Empty text -> keep whatever was set in WBP designer / last call
+	if (!InText.IsEmpty())
+	{
+		WarningText->SetText(InText);
+	}
 	WarningText->SetVisibility(ESlateVisibility::HitTestInvisible);
 
 	if (UWorld* World = GetWorld())

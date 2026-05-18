@@ -45,9 +45,6 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> BossNameText;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss HUD")
-	FText BossDisplayName = FText::FromString(TEXT("COMMANDER"));
-
 	UPROPERTY()
 	TWeakObjectPtr<AActor> BossActor;
 
