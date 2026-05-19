@@ -10,6 +10,7 @@ class USphereComponent;
 class UStaticMeshComponent;
 class UProjectileMovementComponent;
 class UPrimitiveComponent;
+class UParticleSystem;
 
 UCLASS()
 class LEVEL2_API ALevel2BasicProjectile : public AActor
@@ -29,6 +30,7 @@ protected:
 	virtual void BeginPlay() override;
 
 	bool ShouldIgnoreProjectileHitActor(AActor* OtherActor) const;
+	void SpawnImpactParticleEffect(const FHitResult& Hit) const;
 
 	UPROPERTY(VisibleDefaultsOnly, BlueprintReadOnly, Category = "Projectile", meta = (AllowPrivateAccess = "true"))
 	USphereComponent* CollisionComponent;
@@ -41,6 +43,12 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Projectile|Collision")
 	bool bCanCollideWithHero = true;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Projectile|Impact")
+	UParticleSystem* ImpactParticleEffect = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Projectile|Impact")
+	FVector ImpactParticleScale = FVector(1.f, 1.f, 1.f);
 
 public:	
 	virtual void Tick(float DeltaTime) override;

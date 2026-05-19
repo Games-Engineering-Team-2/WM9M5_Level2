@@ -82,7 +82,40 @@ void ALevel2BasicProjectile::OnProjectileHit(UPrimitiveComponent* HitComp,AActor
 		return;
 	}
 
+	SpawnImpactParticleEffect(Hit);
 	Destroy();
+}
+
+void ALevel2BasicProjectile::SpawnImpactParticleEffect(const FHitResult& Hit) const
+{
+	if (!ImpactParticleEffect)
+	{
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	FVector SpawnLocation = FVector(Hit.ImpactPoint);
+	if (SpawnLocation.IsNearlyZero())
+	{
+		SpawnLocation = GetActorLocation();
+	}
+	const FRotator SpawnRotation = Hit.ImpactNormal.IsNearlyZero()
+		? GetActorRotation()
+		: Hit.ImpactNormal.Rotation();
+
+	UGameplayStatics::SpawnEmitterAtLocation(
+		World,
+		ImpactParticleEffect,
+		SpawnLocation,
+		SpawnRotation,
+		ImpactParticleScale,
+		true
+	);
 }
 
 bool ALevel2BasicProjectile::ShouldIgnoreProjectileHitActor(AActor* OtherActor) const

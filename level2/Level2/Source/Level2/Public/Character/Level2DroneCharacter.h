@@ -9,6 +9,7 @@
 class AActor;
 class AAIController;
 class ALevel2EnemyCharacter;
+class ULevel2DroneAttributeSet;
 class ULevel2DataAssets_DroneStartUpData;
 class USceneComponent;
 class USphereComponent;
@@ -62,6 +63,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Drone|Targeting")
 	ALevel2EnemyCharacter* RefreshCurrentTargetEnemy();
 
+	UFUNCTION(BlueprintPure, Category = "Drone|Targeting")
+	float GetDistanceToCurrentTargetEnemy() const;
+
 	UFUNCTION(BlueprintCallable, Category = "Drone|Targeting")
 	void FaceCurrentTargetEnemy(float DeltaSeconds);
 
@@ -73,6 +77,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Drone|Height")
 	void PickNewRandomHeightOffset();
+
+	UFUNCTION(BlueprintCallable, Category = "Drone")
+	void DestroyDrone();
 
 
 	virtual void BeginPlay() override;
@@ -88,6 +95,9 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Drone")
 	TObjectPtr<USphereComponent> DetectionSphere;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+	TObjectPtr<ULevel2DroneAttributeSet> Level2DroneAttributeSet;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow")
 	bool bAutoFollowHero = true;
@@ -215,6 +225,8 @@ private:
 	void ScheduleNextRandomHeightChange();
 	void ScheduleNextRandomFacingDirection();
 	FVector GetDesiredFollowLocation() const;
+	bool HasLineOfSightToEnemy(const ALevel2EnemyCharacter* Enemy) const;
+	void SyncCurrentTargetEnemyToBlackboard();
 	void UpdateHeroCollisionIgnore();
 	void UpdateVisualRootOffset();
 
