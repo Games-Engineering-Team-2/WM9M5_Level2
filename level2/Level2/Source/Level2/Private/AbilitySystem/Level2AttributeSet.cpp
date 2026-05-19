@@ -49,8 +49,23 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 			}
 		}
 		else {
+			float AppliedDamage = CurrentDamageValue;
+
+			// Phase 2 boss takes 50% less damage
+			if (OwningActor->DoesActorHaveTag(Level2GameplayTags::Boss_Status_Phase2DamageReduction))
+			{
+				AppliedDamage *= 0.5f;
+			}
+
+			// Undying: never let HP drop below 1 (damage still felt, just can't kill)
+			if (OwningActor->DoesActorHaveTag(Level2GameplayTags::Boss_Status_Undying))
+			{
+				const float MaxAllowedDamage = FMath::Max(0.f, CurrentHealthValue - 1.f);
+				AppliedDamage = FMath::Min(AppliedDamage, MaxAllowedDamage);
+			}
+
 			SetDamageTaken(0.f);
-			SetCurrentHealth(FMath::Clamp(CurrentHealthValue - CurrentDamageValue, 0.0f, GetMaxHealth()));
+			SetCurrentHealth(FMath::Clamp(CurrentHealthValue - AppliedDamage, 0.0f, GetMaxHealth()));
 			CurrentHealthValue = GetCurrentHealth();
 			FGameplayEventData Payload;
 			Payload.EventTag = Level2GameplayTags::Player_Event_Behit;
@@ -81,5 +96,12 @@ void ULevel2AttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
 	else
 	{
 		OwningActor->RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Player_Status_FullHealth);
+	}
+
+	// Catch-all: if a GE modified CurrentHealth directly (e.g. Nova Override = 0) and HP <= 0, mark dead.
+	// Guarded by attribute check so init flows that haven't touched CurrentHealth yet don't trigger death.
+	if (Data.EvaluatedData.Attribute == GetCurrentHealthAttribute() && GetCurrentHealth() <= 0.f)
+	{
+		OwningActor->AddGameplayTagToActorIfNone(Level2GameplayTags::Shared_Status_Dead);
 	}
 }

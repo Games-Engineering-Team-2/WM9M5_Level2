@@ -5,6 +5,7 @@
 #include "AI/EnemyAIController.h"
 #include "AbilitySystem/Level2AttributeSet.h"
 #include "AbilitySystemComponent.h"
+#include "Level2GameplayTags.h"
 #include "DataAssets/StartUpData/Level2DataAssets_EnemyStartUpDat.h"
 #include "BrainComponent.h"
 #include "AIController.h"
@@ -184,5 +185,23 @@ void ALevel2EnemyCharacter::TickInvincibilityHealthLock()
 	{
 		ASC->SetNumericAttributeBase(ULevel2AttributeSet::GetCurrentHealthAttribute(),
 			StoredHealthOnInvincibility);
+	}
+}
+
+void ALevel2EnemyCharacter::SetUndying(bool bNew)
+{
+	if (bIsUndying == bNew)
+	{
+		return;
+	}
+	bIsUndying = bNew;
+
+	if (bNew)
+	{
+		AddGameplayTagToActorIfNone(Level2GameplayTags::Boss_Status_Undying);
+	}
+	else
+	{
+		RemoveGameplayTagFromActorIfFound(Level2GameplayTags::Boss_Status_Undying);
 	}
 }

@@ -66,6 +66,10 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_Dead);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_HitReact);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_Rebirthing);
+
+	//Boss status tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Boss_Status_Phase2DamageReduction);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Boss_Status_Undying);
 	
 
 

@@ -58,6 +58,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy|Combat")
 	bool IsInvincible() const { return bIsInvincible; }
 
+	// Undying (HP-floor): damage still applies normally, but HP can never drop below 1.
+	// Useful when boss can be "hit" during an ability but should not die mid-cast.
+	UFUNCTION(BlueprintCallable, Category = "Enemy|Combat")
+	void SetUndying(bool bNew);
+
+	UFUNCTION(BlueprintPure, Category = "Enemy|Combat")
+	bool IsUndying() const { return bIsUndying; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -117,4 +125,7 @@ private:
 	FTimerHandle InvincibilityTimerHandle;
 
 	void TickInvincibilityHealthLock();
+
+	// Undying state (HP floor at 1 via tag, enforced in PostExecute)
+	bool bIsUndying = false;
 };

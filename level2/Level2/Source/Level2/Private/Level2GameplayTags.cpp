@@ -138,4 +138,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_Dead, "Shared.Status.Dead");
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_HitReact, "Shared.Status.HitReact");
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_Rebirthing, "Shared.Status.Rebirthing");
+
+	//Boss status tags
+	UE_DEFINE_GAMEPLAY_TAG(Boss_Status_Phase2DamageReduction, "Boss.Status.Phase2DamageReduction");
+	UE_DEFINE_GAMEPLAY_TAG(Boss_Status_Undying, "Boss.Status.Undying");
 }
