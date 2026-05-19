@@ -386,3 +386,46 @@ void ABossAIController::StopBGM(float FadeOutDuration)
 		CurrentBGMComponent->FadeOut(FadeOutDuration, 0.0f);
 	}
 }
+
+TArray<AActor*> ABossAIController::SpawnStormRing(FVector Center, float Radius, int32 Count,
+	const TArray<TSubclassOf<AActor>>& StormClassPool, AActor* StormOwner)
+{
+	TArray<AActor*> SpawnedActors;
+
+	UWorld* World = GetWorld();
+	if (!World || StormClassPool.Num() == 0 || Count <= 0 || Radius <= 0.f)
+	{
+		return SpawnedActors;
+	}
+
+	const float AngleStep = 360.f / static_cast<float>(Count);
+
+	for (int32 i = 0; i < Count; ++i)
+	{
+		TSubclassOf<AActor> Class = StormClassPool[i % StormClassPool.Num()];
+		if (!Class)
+		{
+			continue;
+		}
+
+		const float YawDeg = AngleStep * static_cast<float>(i);
+		const FRotator RotForOffset(0.f, YawDeg, 0.f);
+		const FVector Offset = RotForOffset.RotateVector(FVector::ForwardVector) * Radius;
+		const FVector SpawnLocation = Center + Offset;
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		SpawnParams.Owner = StormOwner;
+		if (APawn* OwnerPawn = Cast<APawn>(StormOwner))
+		{
+			SpawnParams.Instigator = OwnerPawn;
+		}
+
+		if (AActor* Spawned = World->SpawnActor<AActor>(Class, SpawnLocation, FRotator::ZeroRotator, SpawnParams))
+		{
+			SpawnedActors.Add(Spawned);
+		}
+	}
+
+	return SpawnedActors;
+}
