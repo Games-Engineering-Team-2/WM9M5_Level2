@@ -6,6 +6,7 @@
 #include "EnvironmentQuery/EnvQueryManager.h"
 #include "Character/Level2EnemyCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include <vector>
 
 void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, int regionID)
 {
@@ -66,8 +67,10 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
 }
 
 #include "Components/BrushComponent.h"
+#include <numeric>
+#include <random>
 
-void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool randomDesiredDist, bool ignoreMax)
+void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool ignoreScore)
 {
     TArray<TSoftClassPtr<ALevel2EnemyCharacter>> chosenTypes;
 
@@ -76,7 +79,7 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
 
     for (unsigned int i = 0; i < clusterSize; i++)
     {
-        if (!ignoreMax && activeRegion.enemyCount >= activeRegion.spawnProfile->maxCount)
+        if (!ignoreScore && activeRegion.enemyCount >= activeRegion.spawnProfile->maxCount)
             break;
 
         TSoftClassPtr<ALevel2EnemyCharacter> type = getRandomEnemy(activeRegion);
@@ -92,26 +95,37 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
     request.SetFloatParam(FName("GridRadius"), radius);
     request.SetFloatParam(FName("GridStep"), region->stepSize);
     request.SetFloatParam(FName("MinDist"), region->minDist);
-    if (randomDesiredDist)
-        request.SetFloatParam(FName("DesiredDist"), FMath::RandRange(region->minDist, radius * 2));
-    else
-        request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
+    request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
     request.SetFloatParam(FName("RegionIndex"), regionToInt[region]);
     request.SetFloatParam("x", bounds.GetCenter()[0]);
     request.SetFloatParam("y", bounds.GetCenter()[1]);
     request.SetFloatParam("z", bounds.GetCenter()[2]);
 
     TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
-    auto handleQueryResult = [chosenTypes, weakThis, regionID](TSharedPtr<FEnvQueryResult> result)
+    auto handleQueryResult = [chosenTypes, weakThis, regionID, ignoreScore](TSharedPtr<FEnvQueryResult> result)
         {
             ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
             if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
                 return;
 
-            TArray<FVector> locations;
+            std::vector<int> indexes;
+            if (ignoreScore)
+            {
+                indexes.resize(result->Items.Num());
+                std::iota(indexes.begin(), indexes.end(), 0);
+                std::random_device rd;
+                std::mt19937 g(rd());
+                std::shuffle(indexes.begin(), indexes.end(), g);
+            }
+            else
+            {
+                indexes.resize(chosenTypes.Num());
+                std::iota(indexes.begin(), indexes.end(), 0);
+            }
+
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
-                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), regionID);
+                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(indexes[i]), regionID);
             }
         };
 
