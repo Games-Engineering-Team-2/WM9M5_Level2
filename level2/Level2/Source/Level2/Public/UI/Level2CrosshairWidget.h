@@ -62,6 +62,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crosshair|Cooldown")
 	bool bThrowDroneOnCooldown = false;
 
+
+
 	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair")
 	void OnCrosshairSpreadUpdated(float InSpreadOffset);
 

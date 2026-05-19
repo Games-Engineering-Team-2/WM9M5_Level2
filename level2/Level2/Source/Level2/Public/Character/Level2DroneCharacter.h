@@ -113,6 +113,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|AI")
 	bool bIsLeft = true;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|AI")
+	int mode = 1;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Drone|CharacterData")
 	TSoftObjectPtr<ULevel2DataAssets_DroneStartUpData> DroneStartUpData;
