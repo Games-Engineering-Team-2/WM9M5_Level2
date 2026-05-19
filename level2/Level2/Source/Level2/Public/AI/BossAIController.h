@@ -84,16 +84,6 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Boss|BGM")
 	bool IsPhase2BGMActive() const { return bPhase2BGMActive; }
 
-	// Spawn Count storms in a horizontal ring around Center, cycling through StormClassPool for colors.
-	// Returns spawned actors (BP stores in array, destroys later via ForEachLoop + DestroyActor).
-	UFUNCTION(BlueprintCallable, Category = "Boss|Storm")
-	TArray<AActor*> SpawnStormRing(
-		FVector Center,
-		float Radius,
-		int32 Count,
-		const TArray<TSubclassOf<AActor>>& StormClassPool,
-		AActor* StormOwner = nullptr);
-
 	// Spawn Count storms scattered randomly in a donut [MinRadius, MaxRadius] around Center.
 	// At each candidate spot, sphere overlap test (ClearanceRadius) against WorldStatic; if blocked, retry up to MaxRetriesPerStorm.
 	// Storms that exhaust retries are skipped (returned array may be shorter than Count).
