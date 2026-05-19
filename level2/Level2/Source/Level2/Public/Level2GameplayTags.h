@@ -57,10 +57,15 @@ namespace Level2GameplayTags
 
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Ability_Death);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Ability_HitReact);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Ability_Rebirth);
+
+	//Shared event tags
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Event_Rebirth);
 
 	//Shared status tags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_Dead);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_HitReact);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Shared_Status_Rebirthing);
 	
 
 
@@ -89,6 +94,7 @@ namespace Level2GameplayTags
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Cooldown_Shotgun_Shot);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Weapon_Cooldown_Grenade);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Cooldown_Draft);
+	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Cooldown_Invincible);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Cooldown_ThrowDrone);
 	DLLEXPORT UE_DECLARE_GAMEPLAY_TAG_EXTERN(Player_Cooldown_ThrowPulseDrone);
 

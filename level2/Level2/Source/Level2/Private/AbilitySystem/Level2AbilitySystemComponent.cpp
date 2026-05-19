@@ -3,6 +3,7 @@
 
 #include "AbilitySystem/Level2AbilitySystemComponent.h"
 #include "AbilitySystem/AbilitySystem/Level2HeroGameplayAbility.h"
+#include "GameplayEffectTypes.h"
 #include "Level2GameplayTags.h"
 
 void ULevel2AbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& InInputTag)
@@ -132,4 +133,41 @@ bool ULevel2AbilitySystemComponent::TryActivateAbilityByTag(FGameplayTag Ability
 	}
 
 	return false;
+}
+
+float ULevel2AbilitySystemComponent::GetCooldownRemainingByTag(FGameplayTag CooldownTag) const
+{
+	float RemainingTime = 0.f;
+	float Duration = 0.f;
+	GetCooldownRemainingAndDurationByTag(CooldownTag, RemainingTime, Duration);
+	return RemainingTime;
+}
+
+bool ULevel2AbilitySystemComponent::GetCooldownRemainingAndDurationByTag(FGameplayTag CooldownTag, float& OutRemainingTime, float& OutDuration) const
+{
+	OutRemainingTime = 0.f;
+	OutDuration = 0.f;
+
+	if (!CooldownTag.IsValid())
+	{
+		return false;
+	}
+
+	FGameplayEffectQuery Query = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(CooldownTag.GetSingleTagContainer());
+	TArray<TPair<float, float>> RemainingTimeAndDuration = GetActiveEffectsTimeRemainingAndDuration(Query);
+	if (RemainingTimeAndDuration.IsEmpty())
+	{
+		return false;
+	}
+
+	for (const TPair<float, float>& TimePair : RemainingTimeAndDuration)
+	{
+		if (TimePair.Key > OutRemainingTime)
+		{
+			OutRemainingTime = TimePair.Key;
+			OutDuration = TimePair.Value;
+		}
+	}
+
+	return OutRemainingTime > 0.f;
 }

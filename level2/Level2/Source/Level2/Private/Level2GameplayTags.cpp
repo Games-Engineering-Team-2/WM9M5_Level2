@@ -74,6 +74,7 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Shotgun_Shot, "Weapon.Cooldown.Shotgun.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Grenade, "Weapon.Cooldown.Grenade");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_Draft, "Player.Cooldown.Draft");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_Invincible, "Player.Cooldown.Invincible");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_ThrowDrone, "Player.Cooldown.ThrowDrone");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_ThrowPulseDrone, "Player.Cooldown.ThrowPulseDrone");
 
@@ -127,10 +128,14 @@ namespace Level2GameplayTags {
 	//shared ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Death, "Shared.Ability.Death");
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_HitReact, "Shared.Ability.HitReact");
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Rebirth, "Shared.Ability.Rebirth");
 	
+	//Shared event tags
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Event_Rebirth, "Shared.Event.Rebirth");
 
 	//Shared status tags
 	
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_Dead, "Shared.Status.Dead");
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_HitReact, "Shared.Status.HitReact");
+	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_Rebirthing, "Shared.Status.Rebirthing");
 }

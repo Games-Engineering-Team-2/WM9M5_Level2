@@ -32,5 +32,11 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "Warrior|Ability")
 	bool TryActivateAbilityByTag(FGameplayTag AbilityTagToActivate);
+
+	UFUNCTION(BlueprintPure, Category = "Warrior|Cooldown")
+	float GetCooldownRemainingByTag(FGameplayTag CooldownTag) const;
+
+	UFUNCTION(BlueprintPure, Category = "Warrior|Cooldown")
+	bool GetCooldownRemainingAndDurationByTag(FGameplayTag CooldownTag, float& OutRemainingTime, float& OutDuration) const;
 	
 };
