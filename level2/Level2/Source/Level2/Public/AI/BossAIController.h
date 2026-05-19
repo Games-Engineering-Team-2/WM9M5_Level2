@@ -5,6 +5,8 @@
 #include "BossAIController.generated.h"
 
 class UCameraShakeBase;
+class USoundBase;
+class UAudioComponent;
 
 // Boss-only AI controller: uses BT_Boss, never drops target, wider sight, auto-faces player.
 UCLASS()
@@ -62,6 +64,26 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Boss|Nova", meta = (DisplayName = "Is ASC Below Health Ratio"))
 	static bool IsASCBelowHealthRatio(UAbilitySystemComponent* ASC, float Threshold = 0.5f);
 
+	// === BGM controls ===
+	// Spawn Phase 1 BGM and fade in. Call once on boss spawn.
+	UFUNCTION(BlueprintCallable, Category = "Boss|BGM")
+	void StartPhase1BGM(USoundBase* Phase1Sound, float Volume = 0.5f, float FadeInDuration = 2.0f);
+
+	// Silence current BGM (without destroying). Use at Nova start.
+	UFUNCTION(BlueprintCallable, Category = "Boss|BGM")
+	void PauseBGMForNova(float FadeOutDuration = 0.3f);
+
+	// Call at Nova end / after tinnitus. First call: swaps to Phase 2 BGM. Later calls: just fades current back in.
+	UFUNCTION(BlueprintCallable, Category = "Boss|BGM")
+	void ResumeBGMAfterNova(USoundBase* Phase2Sound, float Volume = 0.5f, float FadeInDuration = 2.0f);
+
+	// Fade out and destroy BGM. Use on Boss death.
+	UFUNCTION(BlueprintCallable, Category = "Boss|BGM")
+	void StopBGM(float FadeOutDuration = 3.0f);
+
+	UFUNCTION(BlueprintPure, Category = "Boss|BGM")
+	bool IsPhase2BGMActive() const { return bPhase2BGMActive; }
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnPossess(APawn* InPawn) override;
@@ -79,4 +101,11 @@ protected:
 	float ScalingDuration = 0.f;
 	float ScalingElapsed = 0.f;
 	bool bScalingActive = false;
+
+	// BGM state
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> CurrentBGMComponent;
+
+	float StoredBGMVolume = 0.5f;
+	bool bPhase2BGMActive = false;
 };

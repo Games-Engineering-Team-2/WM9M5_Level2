@@ -14,6 +14,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameplayEffect.h"
+#include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
@@ -292,5 +293,89 @@ void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassO
 			BossASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, PlayerASC);
 			UE_LOG(LogBossAI, Log, TEXT("Nova: player exposed, applied kill effect"));
 		}
+	}
+}
+
+// === BGM ===
+
+void ABossAIController::StartPhase1BGM(USoundBase* Phase1Sound, float Volume, float FadeInDuration)
+{
+	if (!Phase1Sound)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->Stop();
+		CurrentBGMComponent = nullptr;
+	}
+
+	StoredBGMVolume = Volume;
+	bPhase2BGMActive = false;
+
+	CurrentBGMComponent = UGameplayStatics::SpawnSound2D(
+		World, Phase1Sound, /*VolumeMultiplier=*/0.0f, /*PitchMultiplier=*/1.0f,
+		/*StartTime=*/0.0f, /*Concurrency=*/nullptr,
+		/*bPersistAcrossLevelTransition=*/false, /*bAutoDestroy=*/false);
+
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
+	}
+}
+
+void ABossAIController::PauseBGMForNova(float FadeOutDuration)
+{
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->FadeOut(FadeOutDuration, 0.0f);
+	}
+}
+
+void ABossAIController::ResumeBGMAfterNova(USoundBase* Phase2Sound, float Volume, float FadeInDuration)
+{
+	if (!bPhase2BGMActive)
+	{
+		// First time: kill Phase 1, spawn Phase 2
+		if (CurrentBGMComponent)
+		{
+			CurrentBGMComponent->Stop();
+			CurrentBGMComponent = nullptr;
+		}
+
+		UWorld* World = GetWorld();
+		if (Phase2Sound && World)
+		{
+			StoredBGMVolume = Volume;
+			CurrentBGMComponent = UGameplayStatics::SpawnSound2D(
+				World, Phase2Sound, 0.0f, 1.0f, 0.0f, nullptr, false, false);
+			if (CurrentBGMComponent)
+			{
+				CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
+				bPhase2BGMActive = true;
+			}
+		}
+	}
+	else
+	{
+		// Subsequent Nova: just unmute current BGM
+		if (CurrentBGMComponent)
+		{
+			CurrentBGMComponent->FadeIn(FadeInDuration, StoredBGMVolume);
+		}
+	}
+}
+
+void ABossAIController::StopBGM(float FadeOutDuration)
+{
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->FadeOut(FadeOutDuration, 0.0f);
 	}
 }
