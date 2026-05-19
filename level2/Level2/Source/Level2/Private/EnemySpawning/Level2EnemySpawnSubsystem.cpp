@@ -67,7 +67,7 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
 
 #include "Components/BrushComponent.h"
 
-void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region)
+void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool randomDesiredDist, bool ignoreMax)
 {
     TArray<TSoftClassPtr<ALevel2EnemyCharacter>> chosenTypes;
 
@@ -76,7 +76,7 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
 
     for (unsigned int i = 0; i < clusterSize; i++)
     {
-        if (activeRegion.enemyCount >= activeRegion.spawnProfile->maxCount)
+        if (!ignoreMax && activeRegion.enemyCount >= activeRegion.spawnProfile->maxCount)
             break;
 
         TSoftClassPtr<ALevel2EnemyCharacter> type = getRandomEnemy(activeRegion);
@@ -88,10 +88,14 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
     FEnvQueryRequest request{ region->spawnQuery, getPlayerPtr()};
 
     FBox bounds = region->GetBrushComponent()->Bounds.GetBox();
-    request.SetFloatParam(FName("GridRadius"), bounds.GetSize().GetAbsMax() / 2);
+    float radius = bounds.GetSize().GetAbsMax() / 2;
+    request.SetFloatParam(FName("GridRadius"), radius);
     request.SetFloatParam(FName("GridStep"), region->stepSize);
     request.SetFloatParam(FName("MinDist"), region->minDist);
-    request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
+    if (randomDesiredDist)
+        request.SetFloatParam(FName("DesiredDist"), FMath::RandRange(region->minDist, radius * 2));
+    else
+        request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
     request.SetFloatParam(FName("RegionIndex"), regionToInt[region]);
     request.SetFloatParam("x", bounds.GetCenter()[0]);
     request.SetFloatParam("y", bounds.GetCenter()[1]);
@@ -261,7 +265,7 @@ void ULevel2EnemySpawnSubsystem::updateAmbientSpawns(ULevel2EnemyRegionData* reg
     updateAmbientProfile(profile);
 }
 
-void ULevel2EnemySpawnSubsystem::updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile)
+void ULevel2EnemySpawnSubsystem::updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile, int32 startingSpawns)
 {
     if (region == nullptr)
         return;
@@ -276,6 +280,9 @@ void ULevel2EnemySpawnSubsystem::updateRegion(ALevel2SpawnRegion* region, ULevel
     {
         preloadEnemyType(enemyType.Key);
     }
+
+    if (startingSpawns > 0)
+        spawnCluster(startingSpawns, region, true);
 }
 
 void ULevel2EnemySpawnSubsystem::preloadEnemyType(TSoftClassPtr<ALevel2EnemyCharacter> type)
@@ -361,7 +368,7 @@ void ULevel2EnemySpawnSubsystem::cleanupEnemies(int32 cleanupRadius)
         {
             FVector enemyPos = enemy->GetActorLocation();
             float distSq = enemyPos.DistSquared2D(enemyPos, playerPos);
-            if (distSq > 5000 * 5000 && loadedRegions[enemyRegions[enemy]].spawnProfile == nullptr)
+            if (distSq > cleanupRadius * cleanupRadius && loadedRegions[enemyRegions[enemy]].spawnProfile == nullptr)
             {
                 toCull.Add(enemy);
             }

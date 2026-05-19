@@ -60,7 +60,7 @@ private:
 
 	void spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, int regionID);
 	void spawnAmbientCluster(unsigned int clusterSize);
-	void spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region);
+	void spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool randomDesiredDist = false, bool ignoreMax = false);
 	void handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ActiveRegion& region);
 
 	TSoftClassPtr<ALevel2EnemyCharacter> getRandomEnemy(ActiveRegion& region);
@@ -81,7 +81,7 @@ public:
 	void updateAmbientSpawns(ULevel2EnemyRegionData* region, ULevel2SpawnProfile* profile);
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
-	void updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile);
+	void updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile, int32 startingSpawns);
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void handleAmbientScriptedSpawns(ULevel2ScriptedEnemySpawn* data);

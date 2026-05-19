@@ -58,7 +58,7 @@ void ALevel2AITrigger::Apply()
                 regionChange.profile.LoadSynchronous();
 
                 if (regionChange.profile.IsValid())
-                    spawnSubsystem->updateRegion(regionChange.region.Get(), regionChange.profile.Get());
+                    spawnSubsystem->updateRegion(regionChange.region.Get(), regionChange.profile.Get(), regionChange.startingSpawns);
                 else if (regionChange.profile.IsNull())
                     spawnSubsystem->stopSpawning(regionChange.region.Get());
             }
