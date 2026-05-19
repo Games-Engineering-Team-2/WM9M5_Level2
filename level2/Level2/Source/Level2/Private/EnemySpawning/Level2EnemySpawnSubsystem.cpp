@@ -6,6 +6,7 @@
 #include "EnvironmentQuery/EnvQueryManager.h"
 #include "Character/Level2EnemyCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include <vector>
 
 void ULevel2EnemySpawnSubsystem::spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, int regionID)
 {
@@ -66,6 +67,8 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
 }
 
 #include "Components/BrushComponent.h"
+#include <numeric>
+#include <random>
 
 void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool ignoreScore)
 {
@@ -105,15 +108,24 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
             if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
                 return;
 
-            TArray<FVector> locations;
+            std::vector<int> indexes;
             if (ignoreScore)
             {
-                std::shuffle(result->Items.begin(), result->Items.end(), std::rand);
+                indexes.resize(result->Items.Num());
+                std::iota(indexes.begin(), indexes.end(), 0);
+                std::random_device rd;
+                std::mt19937 g(rd());
+                std::shuffle(indexes.begin(), indexes.end(), g);
+            }
+            else
+            {
+                indexes.resize(chosenTypes.Num());
+                std::iota(indexes.begin(), indexes.end(), 0);
             }
 
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
-                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), regionID);
+                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(indexes[i]), regionID);
             }
         };
 
