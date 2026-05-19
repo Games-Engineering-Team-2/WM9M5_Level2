@@ -17,6 +17,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Crouch, "Input.Crouch");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Invincible, "Input.Invincible");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Draft, "Input.Draft");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_ThrowDrone, "Input.ThrowDrone");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_ThrowPulseDrone, "Input.ThrowPulseDrone");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon1, "Input.Equip.Weapon1");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Equip_Weapon2, "Input.Equip.Weapon2");
 
@@ -33,6 +35,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Crouching, "Player.Status.Crouching");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Invincible, "Player.Status.Invincible");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Drafting, "Player.Status.Drafting");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_ThrowingDrone, "Player.Status.ThrowingDrone");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_ThrowingPulseDrone, "Player.Status.ThrowingPulseDrone");
 
 	//player event tag
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Equip_CurrentWeapon, "Player.Event.Equip.CurrentWeapon");
@@ -43,6 +47,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Jump, "Player.Event.Jump");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Crouch, "Player.Event.Crouch");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Draft, "Player.Event.Draft");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_ThrowDrone, "Player.Event.ThrowDrone");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_ThrowPulseDrone, "Player.Event.ThrowPulseDrone");
 
 	//players ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Equip_MSG, "Player.Ability.EquipMSG");
@@ -57,6 +63,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Crouch, "Player.Ability.Crouch");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Invincible, "Player.Ability.Invincible");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Draft, "Player.Ability.Draft");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_ThrowDrone, "Player.Ability.ThrowDrone");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_ThrowPulseDrone, "Player.Ability.ThrowPulseDrone");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Shot, "Weapon.Ability.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Equip_CurrentWeapon, "Weapon.Ability.Equip.CurrentWeapon");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Ability_Reload, "Weapon.Ability.Reload");
@@ -66,24 +74,32 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Shotgun_Shot, "Weapon.Cooldown.Shotgun.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Weapon_Cooldown_Grenade, "Weapon.Cooldown.Grenade");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_Draft, "Player.Cooldown.Draft");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_ThrowDrone, "Player.Cooldown.ThrowDrone");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_ThrowPulseDrone, "Player.Cooldown.ThrowPulseDrone");
 
 	//drone input tags
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_Shot, "Drone.Input.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_Reload, "Drone.Input.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_Draft, "Drone.Input.Draft");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_SuicideAttack, "Drone.Input.SuicideAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_Pulse, "Drone.Input.Pulse");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Input_PulseAttach, "Drone.Input.PulseAttach");
 
 	//drone ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_Shot, "Drone.Ability.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_Reload, "Drone.Ability.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_Draft, "Drone.Ability.Draft");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_SuicideAttack, "Drone.Ability.SuicideAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_Pulse, "Drone.Ability.Pulse");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Ability_PulseAttach, "Drone.Ability.PulseAttach");
 
 	//drone event tags
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_Shot, "Drone.Event.Shot");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_Reload, "Drone.Event.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_Draft, "Drone.Event.Draft");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_SuicideAttack, "Drone.Event.SuicideAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_Pulse, "Drone.Event.Pulse");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Event_PulseAttach, "Drone.Event.PulseAttach");
 
 	//drone status tags
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_Reloading, "Drone.Status.Reloading");
@@ -92,6 +108,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_NoAmmo, "Drone.Status.NoAmmo");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_Drafting, "Drone.Status.Drafting");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_SuicideAttacking, "Drone.Status.SuicideAttacking");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_Pulsing, "Drone.Status.Pulsing");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Status_PulseAttached, "Drone.Status.PulseAttached");
 
 	//drone ammo tags
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Ammo_Current, "Drone.Ammo.Current");
@@ -103,6 +121,8 @@ namespace Level2GameplayTags {
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_Reload, "Drone.Cooldown.Reload");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_Draft, "Drone.Cooldown.Draft");
 	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_SuicideAttack, "Drone.Cooldown.SuicideAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_Pulse, "Drone.Cooldown.Pulse");
+	UE_DEFINE_GAMEPLAY_TAG(Drone_Cooldown_PulseAttach, "Drone.Cooldown.PulseAttach");
 	
 	//shared ability tags
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_Death, "Shared.Ability.Death");

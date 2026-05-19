@@ -6,7 +6,6 @@
 #include "AbilitySystem/Level2AbilitySystemComponent.h"
 #include "Character/Level2DroneCharacter.h"
 #include "Character/Level2HeroCharacter.h"
-#include "EngineUtils.h"
 #include "Weapon/Level2HeroWeapon.h"
 ALevel2HeroCharacter* ULevel2HeroGameplayAbility::GetHeroCharacterFromActorInfo()
 {
@@ -18,24 +17,13 @@ ALevel2HeroCharacter* ULevel2HeroGameplayAbility::GetHeroCharacterFromActorInfo(
 
 ALevel2DroneCharacter* ULevel2HeroGameplayAbility::GetDroneCharacterFromActorInfo()
 {
-	if (CachedLevel2DroneCharacter.IsValid())
+	if (!CachedLevel2DroneCharacter.IsValid())
 	{
-		return CachedLevel2DroneCharacter.Get();
+		AActor* AvatarActor = CurrentActorInfo ? CurrentActorInfo->AvatarActor.Get() : nullptr;
+		CachedLevel2DroneCharacter = Cast<ALevel2DroneCharacter>(AvatarActor);
 	}
 
-	const UWorld* World = GetWorld();
-	if (!World)
-	{
-		return nullptr;
-	}
-
-	for (TActorIterator<ALevel2DroneCharacter> It(World); It; ++It)
-	{
-		CachedLevel2DroneCharacter = *It;
-		return CachedLevel2DroneCharacter.Get();
-	}
-
-	return nullptr;
+	return CachedLevel2DroneCharacter.IsValid() ? CachedLevel2DroneCharacter.Get() : nullptr;
 }
 
 APlayerController* ULevel2HeroGameplayAbility::GetHeroControllerFromActorInfo()
@@ -59,3 +47,4 @@ bool ULevel2HeroGameplayAbility::UpdateHeroCurrentWeapon(ALevel2HeroWeapon* hero
 	CachedCurrentWeapon = Cast<ALevel2HeroWeapon>(heroweapon);
 	return CachedCurrentWeapon.IsValid();
 }
+

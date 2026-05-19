@@ -624,6 +624,17 @@ void ALevel2DroneCharacter::DestroyDrone()
 	Destroy();
 }
 
+void ALevel2DroneCharacter::LaunchDroneInDirection(FVector Direction, float Strength, bool bOverrideXY, bool bOverrideZ)
+{
+	if (Direction.IsNearlyZero() || Strength <= 0.f)
+	{
+		return;
+	}
+
+	Direction.Normalize();
+	LaunchCharacter(Direction * Strength, bOverrideXY, bOverrideZ);
+}
+
 void ALevel2DroneCharacter::UpdateRandomHeightOffset(float DeltaSeconds)
 {
 	if (!bEnableRandomHeightChange)

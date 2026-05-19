@@ -81,6 +81,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Drone")
 	void DestroyDrone();
 
+	UFUNCTION(BlueprintCallable, Category = "Drone|Movement")
+	void LaunchDroneInDirection(FVector Direction, float Strength = 1200.f, bool bOverrideXY = true, bool bOverrideZ = true);
+
 
 	virtual void BeginPlay() override;
 
