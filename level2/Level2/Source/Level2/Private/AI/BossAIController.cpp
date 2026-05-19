@@ -319,13 +319,16 @@ void ABossAIController::StartPhase1BGM(USoundBase* Phase1Sound, float Volume, fl
 	StoredBGMVolume = Volume;
 	bPhase2BGMActive = false;
 
+	// Spawn at target volume to avoid silent-virtualization culling.
 	CurrentBGMComponent = UGameplayStatics::SpawnSound2D(
-		World, Phase1Sound, /*VolumeMultiplier=*/0.0f, /*PitchMultiplier=*/1.0f,
+		World, Phase1Sound, Volume, /*PitchMultiplier=*/1.0f,
 		/*StartTime=*/0.0f, /*Concurrency=*/nullptr,
 		/*bPersistAcrossLevelTransition=*/false, /*bAutoDestroy=*/false);
 
-	if (CurrentBGMComponent)
+	if (CurrentBGMComponent && FadeInDuration > 0.f)
 	{
+		// Drop to silent and ramp back up for fade-in effect.
+		CurrentBGMComponent->SetVolumeMultiplier(0.0f);
 		CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
 	}
 }
@@ -354,10 +357,14 @@ void ABossAIController::ResumeBGMAfterNova(USoundBase* Phase2Sound, float Volume
 		{
 			StoredBGMVolume = Volume;
 			CurrentBGMComponent = UGameplayStatics::SpawnSound2D(
-				World, Phase2Sound, 0.0f, 1.0f, 0.0f, nullptr, false, false);
+				World, Phase2Sound, Volume, 1.0f, 0.0f, nullptr, false, false);
 			if (CurrentBGMComponent)
 			{
-				CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
+				if (FadeInDuration > 0.f)
+				{
+					CurrentBGMComponent->SetVolumeMultiplier(0.0f);
+					CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
+				}
 				bPhase2BGMActive = true;
 			}
 		}
