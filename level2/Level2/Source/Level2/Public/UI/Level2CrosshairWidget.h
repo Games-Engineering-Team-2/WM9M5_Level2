@@ -25,6 +25,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Crosshair")
 	float GetCurrentCrosshairAlpha() const { return CurrentCrosshairAlpha; }
 
+	UFUNCTION(BlueprintCallable, Category = "Crosshair|Cooldown")
+	void SetInvincibleShieldOnCooldown(bool bInOnCooldown);
+
+	UFUNCTION(BlueprintCallable, Category = "Crosshair|Cooldown")
+	void SetThrowDroneOnCooldown(bool bInOnCooldown);
+
+	UFUNCTION(BlueprintPure, Category = "Crosshair|Cooldown")
+	bool IsInvincibleShieldOnCooldown() const { return bInvincibleShieldOnCooldown; }
+
+	UFUNCTION(BlueprintPure, Category = "Crosshair|Cooldown")
+	bool IsThrowDroneOnCooldown() const { return bThrowDroneOnCooldown; }
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
@@ -44,9 +56,21 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Crosshair")
 	float AlphaFadeInterpSpeed = 6.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crosshair|Cooldown")
+	bool bInvincibleShieldOnCooldown = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crosshair|Cooldown")
+	bool bThrowDroneOnCooldown = false;
+
 	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair")
 	void OnCrosshairSpreadUpdated(float InSpreadOffset);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair")
 	void OnCrosshairAlphaUpdated(float InAlpha);
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair|Cooldown")
+	void OnInvincibleShieldCooldownChanged(bool bInOnCooldown);
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Crosshair|Cooldown")
+	void OnThrowDroneCooldownChanged(bool bInOnCooldown);
 };

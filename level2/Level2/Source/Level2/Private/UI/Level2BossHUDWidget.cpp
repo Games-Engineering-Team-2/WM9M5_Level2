@@ -21,6 +21,7 @@ void ULevel2BossHUDWidget::NativeConstruct()
 		WarningText->SetVisibility(ESlateVisibility::Hidden);
 	}
 
+	DisplayedHealthPercent = 1.f;
 	if (HealthBar)
 	{
 		HealthBar->SetPercent(1.f);
@@ -61,7 +62,10 @@ void ULevel2BossHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	}
 
 	const float CurrentHP = ASC->GetNumericAttribute(ULevel2AttributeSet::GetCurrentHealthAttribute());
-	HealthBar->SetPercent(FMath::Clamp(CurrentHP / MaxHP, 0.f, 1.f));
+	const float TargetPercent = FMath::Clamp(CurrentHP / MaxHP, 0.f, 1.f);
+
+	DisplayedHealthPercent = FMath::FInterpTo(DisplayedHealthPercent, TargetPercent, InDeltaTime, HealthBarInterpSpeed);
+	HealthBar->SetPercent(DisplayedHealthPercent);
 }
 
 void ULevel2BossHUDWidget::ShowWarning(const FText& InText, float Duration)

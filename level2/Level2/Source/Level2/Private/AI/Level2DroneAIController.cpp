@@ -3,9 +3,11 @@
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Character/Level2DroneCharacter.h"
+#include "Character/Level2EnemyCharacter.h"
 
 const FName ALevel2DroneAIController::FollowTargetActorKey = TEXT("FollowTargetActor");
 const FName ALevel2DroneAIController::DesiredMoveLocationKey = TEXT("DesiredMoveLocation");
+const FName ALevel2DroneAIController::TargetLocationKey = TEXT("targetlocation");
 
 ALevel2DroneAIController::ALevel2DroneAIController()
 {
@@ -42,5 +44,15 @@ void ALevel2DroneAIController::Tick(float DeltaSeconds)
 	{
 		BlackboardComp->ClearValue(FollowTargetActorKey);
 		BlackboardComp->ClearValue(DesiredMoveLocationKey);
+	}
+
+	const ALevel2EnemyCharacter* TargetEnemy = DroneCharacter->CurrentTargetEnemy.Get();
+	if (IsValid(TargetEnemy))
+	{
+		BlackboardComp->SetValueAsVector(TargetLocationKey, TargetEnemy->GetActorLocation());
+	}
+	else
+	{
+		BlackboardComp->ClearValue(TargetLocationKey);
 	}
 }

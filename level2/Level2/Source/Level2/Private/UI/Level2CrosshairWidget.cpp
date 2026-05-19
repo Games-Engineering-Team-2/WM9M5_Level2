@@ -39,3 +39,25 @@ void ULevel2CrosshairWidget::TriggerCrosshairAlphaFade()
 	CurrentCrosshairAlpha = 1.0f;
 	OnCrosshairAlphaUpdated(CurrentCrosshairAlpha);
 }
+
+void ULevel2CrosshairWidget::SetInvincibleShieldOnCooldown(bool bInOnCooldown)
+{
+	if (bInvincibleShieldOnCooldown == bInOnCooldown)
+	{
+		return;
+	}
+
+	bInvincibleShieldOnCooldown = bInOnCooldown;
+	OnInvincibleShieldCooldownChanged(bInvincibleShieldOnCooldown);
+}
+
+void ULevel2CrosshairWidget::SetThrowDroneOnCooldown(bool bInOnCooldown)
+{
+	if (bThrowDroneOnCooldown == bInOnCooldown)
+	{
+		return;
+	}
+
+	bThrowDroneOnCooldown = bInOnCooldown;
+	OnThrowDroneCooldownChanged(bThrowDroneOnCooldown);
+}

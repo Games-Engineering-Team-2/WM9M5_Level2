@@ -37,5 +37,6 @@ void AMyLevel2SMGProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AActo
 
 	DrawDebugSphere(GetWorld(),Hit.ImpactPoint,12.f,16,FColor::Red,false,3.f);
 	DrawDebugLine(GetWorld(),Hit.TraceStart,Hit.ImpactPoint,FColor::Green,false,3.f,0,2.f);
+	SpawnImpactParticleEffect(Hit);
 	Destroy();
 }

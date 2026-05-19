@@ -16,6 +16,7 @@ public:
 
 	static const FName FollowTargetActorKey;
 	static const FName DesiredMoveLocationKey;
+	static const FName TargetLocationKey;
 
 protected:
 	virtual void BeginPlay() override;

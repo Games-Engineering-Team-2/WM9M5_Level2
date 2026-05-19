@@ -14,6 +14,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameplayEffect.h"
+#include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISense_Sight.h"
@@ -293,4 +294,178 @@ void ABossAIController::TriggerNovaExplosion(FVector ExplosionCenter, TSubclassO
 			UE_LOG(LogBossAI, Log, TEXT("Nova: player exposed, applied kill effect"));
 		}
 	}
+}
+
+// === BGM ===
+
+void ABossAIController::StartPhase1BGM(USoundBase* Phase1Sound, float Volume, float FadeInDuration)
+{
+	if (!Phase1Sound)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->Stop();
+		CurrentBGMComponent = nullptr;
+	}
+
+	StoredBGMVolume = Volume;
+	bPhase2BGMActive = false;
+
+	// Spawn at target volume to avoid silent-virtualization culling.
+	CurrentBGMComponent = UGameplayStatics::SpawnSound2D(
+		World, Phase1Sound, Volume, /*PitchMultiplier=*/1.0f,
+		/*StartTime=*/0.0f, /*Concurrency=*/nullptr,
+		/*bPersistAcrossLevelTransition=*/false, /*bAutoDestroy=*/false);
+
+	if (CurrentBGMComponent && FadeInDuration > 0.f)
+	{
+		// Drop to silent and ramp back up for fade-in effect.
+		CurrentBGMComponent->SetVolumeMultiplier(0.0f);
+		CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
+	}
+}
+
+void ABossAIController::PauseBGMForNova(float FadeOutDuration)
+{
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->FadeOut(FadeOutDuration, 0.0f);
+	}
+}
+
+void ABossAIController::ResumeBGMAfterNova(USoundBase* Phase2Sound, float Volume, float FadeInDuration)
+{
+	if (!bPhase2BGMActive)
+	{
+		// First time: kill Phase 1, spawn Phase 2
+		if (CurrentBGMComponent)
+		{
+			CurrentBGMComponent->Stop();
+			CurrentBGMComponent = nullptr;
+		}
+
+		UWorld* World = GetWorld();
+		if (Phase2Sound && World)
+		{
+			StoredBGMVolume = Volume;
+			CurrentBGMComponent = UGameplayStatics::SpawnSound2D(
+				World, Phase2Sound, Volume, 1.0f, 0.0f, nullptr, false, false);
+			if (CurrentBGMComponent)
+			{
+				if (FadeInDuration > 0.f)
+				{
+					CurrentBGMComponent->SetVolumeMultiplier(0.0f);
+					CurrentBGMComponent->FadeIn(FadeInDuration, Volume);
+				}
+				bPhase2BGMActive = true;
+			}
+		}
+	}
+	else
+	{
+		// Subsequent Nova: just unmute current BGM
+		if (CurrentBGMComponent)
+		{
+			CurrentBGMComponent->FadeIn(FadeInDuration, StoredBGMVolume);
+		}
+	}
+}
+
+void ABossAIController::StopBGM(float FadeOutDuration)
+{
+	if (CurrentBGMComponent)
+	{
+		CurrentBGMComponent->FadeOut(FadeOutDuration, 0.0f);
+	}
+}
+
+TArray<AActor*> ABossAIController::SpawnStormScatter(FVector Center, float MinRadius, float MaxRadius,
+	int32 Count, const TArray<TSubclassOf<AActor>>& StormClassPool, AActor* StormOwner,
+	float ClearanceRadius, int32 MaxRetriesPerStorm)
+{
+	TArray<AActor*> SpawnedActors;
+
+	UWorld* World = GetWorld();
+	if (!World || StormClassPool.Num() == 0 || Count <= 0 || MaxRadius <= 0.f)
+	{
+		return SpawnedActors;
+	}
+
+	const float MinR = FMath::Max(MinRadius, 0.f);
+	const float MaxR = FMath::Max(MaxRadius, MinR + 1.f);
+
+	for (int32 i = 0; i < Count; ++i)
+	{
+		TSubclassOf<AActor> Class = StormClassPool[i % StormClassPool.Num()];
+		if (!Class)
+		{
+			continue;
+		}
+
+		FVector ChosenLocation = Center;
+		bool bFoundClearSpot = false;
+
+		for (int32 Retry = 0; Retry < MaxRetriesPerStorm; ++Retry)
+		{
+			const float RandomYaw = FMath::FRandRange(0.f, 360.f);
+			const float RandomDist = FMath::FRandRange(MinR, MaxR);
+			const FRotator RotForOffset(0.f, RandomYaw, 0.f);
+			const FVector Offset = RotForOffset.RotateVector(FVector::ForwardVector) * RandomDist;
+			const FVector Candidate = Center + Offset;
+
+			bool bBlocked = false;
+
+			// Lift the overlap check well above the floor so the sphere does not catch the arena ground.
+			// Containers are typically taller than this; the floor itself sits below this lifted sphere.
+			if (ClearanceRadius > 0.f)
+			{
+				const FVector CheckLocation = Candidate + FVector(0.f, 0.f, ClearanceRadius + 100.f);
+
+				FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(StormScatterClearance));
+				if (StormOwner)
+				{
+					QueryParams.AddIgnoredActor(StormOwner);
+				}
+
+				bBlocked = World->OverlapAnyTestByChannel(
+					CheckLocation, FQuat::Identity, ECC_WorldStatic,
+					FCollisionShape::MakeSphere(ClearanceRadius), QueryParams);
+			}
+
+			if (!bBlocked)
+			{
+				ChosenLocation = Candidate;
+				bFoundClearSpot = true;
+				break;
+			}
+		}
+
+		if (!bFoundClearSpot)
+		{
+			continue;
+		}
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		SpawnParams.Owner = StormOwner;
+		if (APawn* OwnerPawn = Cast<APawn>(StormOwner))
+		{
+			SpawnParams.Instigator = OwnerPawn;
+		}
+
+		if (AActor* Spawned = World->SpawnActor<AActor>(Class, ChosenLocation, FRotator::ZeroRotator, SpawnParams))
+		{
+			SpawnedActors.Add(Spawned);
+		}
+	}
+
+	return SpawnedActors;
 }

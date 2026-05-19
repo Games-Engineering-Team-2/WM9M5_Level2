@@ -3,6 +3,9 @@
 #include "Character/Level2DroneCharacter.h"
 
 #include "AIController.h"
+#include "AI/Level2DroneAIController.h"
+#include "AbilitySystem/Level2DroneAttributeSet.h"
+#include "BehaviorTree/BlackboardComponent.h"
 #include "Character/Level2EnemyCharacter.h"
 #include "Character/Level2HeroCharacter.h"
 #include "Components/CapsuleComponent.h"
@@ -62,6 +65,8 @@ ALevel2DroneCharacter::ALevel2DroneCharacter()
 	DetectionSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	DetectionSphere->SetCollisionResponseToAllChannels(ECR_Ignore);
 	DetectionSphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+
+	Level2DroneAttributeSet = CreateDefaultSubobject<ULevel2DroneAttributeSet>(TEXT("Level2DroneAttributeSet"));
 }
 
 void ALevel2DroneCharacter::BeginPlay()
@@ -355,7 +360,8 @@ FVector ALevel2DroneCharacter::GetFollowAnchorLocation() const
 
 float ALevel2DroneCharacter::GetCurrentHeight() const
 {
-	return GetActorLocation().Z;
+	const float VisualRootHeight = DroneVisualRoot ? DroneVisualRoot->GetRelativeLocation().Z : 0.f;
+	return GetActorLocation().Z + VisualRootHeight;
 }
 
 TArray<ALevel2EnemyCharacter*> ALevel2DroneCharacter::GetAllEnemies() const
@@ -405,13 +411,18 @@ ALevel2EnemyCharacter* ALevel2DroneCharacter::RefreshCurrentTargetEnemy()
 {
 	CurrentTargetEnemy = nullptr;
 
-	const FVector DroneLocation = GetActorLocation();
+	const FVector DroneLocation = DroneVisualRoot ? DroneVisualRoot->GetComponentLocation() : GetActorLocation();
 	const float MaxDistanceSquared = FMath::Square(TargetSearchRadius);
 	float BestDistanceSquared = MaxDistanceSquared;
 
 	for (ALevel2EnemyCharacter* Enemy : GetAllEnemies())
 	{
 		if (!IsValid(Enemy))
+		{
+			continue;
+		}
+
+		if (!HasLineOfSightToEnemy(Enemy))
 		{
 			continue;
 		}
@@ -424,7 +435,18 @@ ALevel2EnemyCharacter* ALevel2DroneCharacter::RefreshCurrentTargetEnemy()
 		}
 	}
 
+	SyncCurrentTargetEnemyToBlackboard();
 	return CurrentTargetEnemy;
+}
+
+float ALevel2DroneCharacter::GetDistanceToCurrentTargetEnemy() const
+{
+	if (!IsValid(CurrentTargetEnemy))
+	{
+		return -1.f;
+	}
+
+	return FVector::Dist(GetActorLocation(), CurrentTargetEnemy->GetActorLocation());
 }
 
 void ALevel2DroneCharacter::UpdateCurrentTargetEnemy()
@@ -439,6 +461,80 @@ void ALevel2DroneCharacter::UpdateCurrentTargetEnemy()
 	if (DistanceSquared > FMath::Square(TargetSearchRadius))
 	{
 		RefreshCurrentTargetEnemy();
+		return;
+	}
+
+	if (!HasLineOfSightToEnemy(CurrentTargetEnemy))
+	{
+		RefreshCurrentTargetEnemy();
+		return;
+	}
+
+	SyncCurrentTargetEnemyToBlackboard();
+}
+
+bool ALevel2DroneCharacter::HasLineOfSightToEnemy(const ALevel2EnemyCharacter* Enemy) const
+{
+	if (!IsValid(Enemy))
+	{
+		return false;
+	}
+
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const FVector StartLocation = DroneVisualRoot ? DroneVisualRoot->GetComponentLocation() : GetActorLocation();
+	const FVector EndLocation = Enemy->GetActorLocation();
+
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(DroneEnemyLineOfSight), false);
+	QueryParams.AddIgnoredActor(this);
+
+	if (AActor* FollowTarget = FollowTargetActor.Get())
+	{
+		QueryParams.AddIgnoredActor(FollowTarget);
+	}
+
+	FHitResult HitResult;
+	const bool bHit = World->LineTraceSingleByChannel(
+		HitResult,
+		StartLocation,
+		EndLocation,
+		ECC_Visibility,
+		QueryParams
+	);
+
+	if (!bHit)
+	{
+		return true;
+	}
+
+	return HitResult.GetActor() == Enemy;
+}
+
+void ALevel2DroneCharacter::SyncCurrentTargetEnemyToBlackboard()
+{
+	AAIController* DroneAIController = Cast<AAIController>(GetController());
+	if (!DroneAIController)
+	{
+		return;
+	}
+
+	UBlackboardComponent* BlackboardComp = DroneAIController->GetBlackboardComponent();
+	if (!BlackboardComp)
+	{
+		return;
+	}
+
+	if (IsValid(CurrentTargetEnemy))
+	{
+		BlackboardComp->SetValueAsVector(ALevel2DroneAIController::TargetLocationKey, CurrentTargetEnemy->GetActorLocation());
+	}
+	else
+	{
+		BlackboardComp->ClearValue(ALevel2DroneAIController::TargetLocationKey);
 	}
 }
 
@@ -521,6 +617,22 @@ void ALevel2DroneCharacter::PickNewRandomHeightOffset()
 	TargetVisualHeightOffset = FMath::FRandRange(MinHeight, MaxHeight);
 
 	ScheduleNextRandomHeightChange();
+}
+
+void ALevel2DroneCharacter::DestroyDrone()
+{
+	Destroy();
+}
+
+void ALevel2DroneCharacter::LaunchDroneInDirection(FVector Direction, float Strength, bool bOverrideXY, bool bOverrideZ)
+{
+	if (Direction.IsNearlyZero() || Strength <= 0.f)
+	{
+		return;
+	}
+
+	Direction.Normalize();
+	LaunchCharacter(Direction * Strength, bOverrideXY, bOverrideZ);
 }
 
 void ALevel2DroneCharacter::UpdateRandomHeightOffset(float DeltaSeconds)
