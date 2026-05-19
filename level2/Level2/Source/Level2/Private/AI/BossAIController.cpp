@@ -387,6 +387,89 @@ void ABossAIController::StopBGM(float FadeOutDuration)
 	}
 }
 
+TArray<AActor*> ABossAIController::SpawnStormScatter(FVector Center, float MinRadius, float MaxRadius,
+	int32 Count, const TArray<TSubclassOf<AActor>>& StormClassPool, AActor* StormOwner,
+	float ClearanceRadius, int32 MaxRetriesPerStorm)
+{
+	TArray<AActor*> SpawnedActors;
+
+	UWorld* World = GetWorld();
+	if (!World || StormClassPool.Num() == 0 || Count <= 0 || MaxRadius <= 0.f)
+	{
+		return SpawnedActors;
+	}
+
+	const float MinR = FMath::Max(MinRadius, 0.f);
+	const float MaxR = FMath::Max(MaxRadius, MinR + 1.f);
+
+	for (int32 i = 0; i < Count; ++i)
+	{
+		TSubclassOf<AActor> Class = StormClassPool[i % StormClassPool.Num()];
+		if (!Class)
+		{
+			continue;
+		}
+
+		FVector ChosenLocation = Center;
+		bool bFoundClearSpot = false;
+
+		for (int32 Retry = 0; Retry < MaxRetriesPerStorm; ++Retry)
+		{
+			const float RandomYaw = FMath::FRandRange(0.f, 360.f);
+			const float RandomDist = FMath::FRandRange(MinR, MaxR);
+			const FRotator RotForOffset(0.f, RandomYaw, 0.f);
+			const FVector Offset = RotForOffset.RotateVector(FVector::ForwardVector) * RandomDist;
+			const FVector Candidate = Center + Offset;
+
+			bool bBlocked = false;
+
+			// Lift the overlap check well above the floor so the sphere does not catch the arena ground.
+			// Containers are typically taller than this; the floor itself sits below this lifted sphere.
+			if (ClearanceRadius > 0.f)
+			{
+				const FVector CheckLocation = Candidate + FVector(0.f, 0.f, ClearanceRadius + 100.f);
+
+				FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(StormScatterClearance));
+				if (StormOwner)
+				{
+					QueryParams.AddIgnoredActor(StormOwner);
+				}
+
+				bBlocked = World->OverlapAnyTestByChannel(
+					CheckLocation, FQuat::Identity, ECC_WorldStatic,
+					FCollisionShape::MakeSphere(ClearanceRadius), QueryParams);
+			}
+
+			if (!bBlocked)
+			{
+				ChosenLocation = Candidate;
+				bFoundClearSpot = true;
+				break;
+			}
+		}
+
+		if (!bFoundClearSpot)
+		{
+			continue;
+		}
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		SpawnParams.Owner = StormOwner;
+		if (APawn* OwnerPawn = Cast<APawn>(StormOwner))
+		{
+			SpawnParams.Instigator = OwnerPawn;
+		}
+
+		if (AActor* Spawned = World->SpawnActor<AActor>(Class, ChosenLocation, FRotator::ZeroRotator, SpawnParams))
+		{
+			SpawnedActors.Add(Spawned);
+		}
+	}
+
+	return SpawnedActors;
+}
+
 TArray<AActor*> ABossAIController::SpawnStormRing(FVector Center, float Radius, int32 Count,
 	const TArray<TSubclassOf<AActor>>& StormClassPool, AActor* StormOwner)
 {

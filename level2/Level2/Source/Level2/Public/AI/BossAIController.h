@@ -94,6 +94,20 @@ public:
 		const TArray<TSubclassOf<AActor>>& StormClassPool,
 		AActor* StormOwner = nullptr);
 
+	// Spawn Count storms scattered randomly in a donut [MinRadius, MaxRadius] around Center.
+	// At each candidate spot, sphere overlap test (ClearanceRadius) against WorldStatic; if blocked, retry up to MaxRetriesPerStorm.
+	// Storms that exhaust retries are skipped (returned array may be shorter than Count).
+	UFUNCTION(BlueprintCallable, Category = "Boss|Storm")
+	TArray<AActor*> SpawnStormScatter(
+		FVector Center,
+		float MinRadius,
+		float MaxRadius,
+		int32 Count,
+		const TArray<TSubclassOf<AActor>>& StormClassPool,
+		AActor* StormOwner = nullptr,
+		float ClearanceRadius = 150.f,
+		int32 MaxRetriesPerStorm = 12);
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnPossess(APawn* InPawn) override;
