@@ -60,7 +60,7 @@ private:
 
 	void spawnEnemy(TSubclassOf<ALevel2EnemyCharacter> enemy, FVector position, int regionID);
 	void spawnAmbientCluster(unsigned int clusterSize);
-	void spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool randomDesiredDist = false, bool ignoreMax = false);
+	void spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool ignoreScore = false);
 	void handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ActiveRegion& region);
 
 	TSoftClassPtr<ALevel2EnemyCharacter> getRandomEnemy(ActiveRegion& region);

@@ -67,7 +67,7 @@ TSoftClassPtr<ALevel2EnemyCharacter> ULevel2EnemySpawnSubsystem::getRandomEnemy(
 
 #include "Components/BrushComponent.h"
 
-void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool randomDesiredDist, bool ignoreMax)
+void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObjectPtr<ALevel2SpawnRegion> region, bool ignoreScore)
 {
     TArray<TSoftClassPtr<ALevel2EnemyCharacter>> chosenTypes;
 
@@ -76,7 +76,7 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
 
     for (unsigned int i = 0; i < clusterSize; i++)
     {
-        if (!ignoreMax && activeRegion.enemyCount >= activeRegion.spawnProfile->maxCount)
+        if (!ignoreScore && activeRegion.enemyCount >= activeRegion.spawnProfile->maxCount)
             break;
 
         TSoftClassPtr<ALevel2EnemyCharacter> type = getRandomEnemy(activeRegion);
@@ -92,23 +92,25 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
     request.SetFloatParam(FName("GridRadius"), radius);
     request.SetFloatParam(FName("GridStep"), region->stepSize);
     request.SetFloatParam(FName("MinDist"), region->minDist);
-    if (randomDesiredDist)
-        request.SetFloatParam(FName("DesiredDist"), FMath::RandRange(region->minDist, radius * 2));
-    else
-        request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
+    request.SetFloatParam(FName("DesiredDist"), region->desiredDist);
     request.SetFloatParam(FName("RegionIndex"), regionToInt[region]);
     request.SetFloatParam("x", bounds.GetCenter()[0]);
     request.SetFloatParam("y", bounds.GetCenter()[1]);
     request.SetFloatParam("z", bounds.GetCenter()[2]);
 
     TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
-    auto handleQueryResult = [chosenTypes, weakThis, regionID](TSharedPtr<FEnvQueryResult> result)
+    auto handleQueryResult = [chosenTypes, weakThis, regionID, ignoreScore](TSharedPtr<FEnvQueryResult> result)
         {
             ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
             if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
                 return;
 
             TArray<FVector> locations;
+            if (ignoreScore)
+            {
+                std::shuffle(result->Items.begin(), result->Items.end(), std::rand);
+            }
+
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
                 thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), regionID);
