@@ -78,6 +78,7 @@ void AEnemyAIController::Tick(float DeltaTime)
 	if (MyPawn->GetDistanceTo(Target) > LoseTargetDistance)
 	{
 		BB->ClearValue(TargetActorKey);
+		ClearFocus(EAIFocusPriority::Gameplay);
 	}
 }
 
@@ -103,5 +104,6 @@ void AEnemyAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulu
 	if (Stimulus.WasSuccessfullySensed())
 	{
 		BB->SetValueAsObject(TargetActorKey, Actor);
+		SetFocus(Actor, EAIFocusPriority::Gameplay);
 	}
 }
