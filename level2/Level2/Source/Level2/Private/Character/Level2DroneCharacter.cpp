@@ -16,6 +16,7 @@
 #include "EnemySpawning/Level2EnemySpawnSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 
@@ -119,6 +120,7 @@ void ALevel2DroneCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	ResetBehindInstigatorIfTooFar();
 	UpdateFriendlyFlight(DeltaSeconds);
 	UpdateCurrentTargetEnemy();
 	UpdateRandomHeightOffset(DeltaSeconds);
@@ -633,6 +635,49 @@ void ALevel2DroneCharacter::LaunchDroneInDirection(FVector Direction, float Stre
 
 	Direction.Normalize();
 	LaunchCharacter(Direction * Strength, bOverrideXY, bOverrideZ);
+}
+
+bool ALevel2DroneCharacter::ResetBehindInstigatorIfTooFar()
+{
+	if (!bResetBehindInstigatorWhenTooFar || InstigatorResetDistanceThreshold <= 0.f)
+	{
+		return false;
+	}
+
+	APawn* InstigatorPawn = GetInstigator();
+	if (!IsValid(InstigatorPawn))
+	{
+		return false;
+	}
+
+	const float DistanceSquared = FVector::DistSquared(GetActorLocation(), InstigatorPawn->GetActorLocation());
+	if (DistanceSquared <= FMath::Square(InstigatorResetDistanceThreshold))
+	{
+		return false;
+	}
+
+	const float MinBehindDistance = FMath::Min(InstigatorResetBehindDistanceMin, InstigatorResetBehindDistanceMax);
+	const float MaxBehindDistance = FMath::Max(InstigatorResetBehindDistanceMin, InstigatorResetBehindDistanceMax);
+	const float BehindDistance = FMath::FRandRange(MinBehindDistance, MaxBehindDistance);
+
+	const FVector InstigatorForward = InstigatorPawn->GetActorForwardVector();
+	FVector ResetLocation = InstigatorPawn->GetActorLocation() - InstigatorForward * BehindDistance;
+	ResetLocation.Z += FollowOffset.Z;
+
+	CurrentMoveVelocity = FVector::ZeroVector;
+
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->StopMovementImmediately();
+	}
+
+	if (AAIController* DroneAIController = Cast<AAIController>(GetController()))
+	{
+		DroneAIController->StopMovement();
+	}
+
+	SetActorLocation(ResetLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	return true;
 }
 
 void ALevel2DroneCharacter::UpdateRandomHeightOffset(float DeltaSeconds)

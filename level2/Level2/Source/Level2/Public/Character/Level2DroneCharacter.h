@@ -84,6 +84,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Drone|Movement")
 	void LaunchDroneInDirection(FVector Direction, float Strength = 1200.f, bool bOverrideXY = true, bool bOverrideZ = true);
 
+	UFUNCTION(BlueprintCallable, Category = "Drone|Follow")
+	bool ResetBehindInstigatorIfTooFar();
+
 
 	virtual void BeginPlay() override;
 
@@ -181,6 +184,18 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
 	float AcceptanceRadius = 35.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow")
+	bool bResetBehindInstigatorWhenTooFar = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float InstigatorResetDistanceThreshold = 4000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float InstigatorResetBehindDistanceMin = 500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Follow", meta = (ClampMin = "0.0"))
+	float InstigatorResetBehindDistanceMax = 700.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Visual", meta = (ClampMin = "0.0"))
 	float VisualHeightOffset = 120.f;

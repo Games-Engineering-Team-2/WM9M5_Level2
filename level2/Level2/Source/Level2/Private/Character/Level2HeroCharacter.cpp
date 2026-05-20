@@ -194,6 +194,9 @@ void ALevel2HeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
 
 
 	const FRotator MovementRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
+	if (DoesActorHaveTag(Level2GameplayTags::Shared_Status_Dead)) {
+		return;
+	}
 
 	if (MovementVector.Y != 0.f) {
 
@@ -348,7 +351,9 @@ void ALevel2HeroCharacter::Input_Look(const FInputActionValue& InputActionValue)
 {
 
 	const FVector2D LoolAxisVector = InputActionValue.Get<FVector2D>();
-
+	if (DoesActorHaveTag(Level2GameplayTags::Shared_Status_Dead)) {
+		return;
+	}
 	if (LoolAxisVector.X != 0.f) {
 		AddControllerYawInput(LoolAxisVector.X);
 	}
