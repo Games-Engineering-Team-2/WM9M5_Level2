@@ -19,14 +19,14 @@ class LEVEL2_API ULevel2EnemyRegionData : public UPrimaryDataAsset
 	
 public:
 	UPROPERTY(EditAnywhere, Category = "Spawning")
-	UEnvQuery* spawnQuery;
+	UEnvQuery* spawnQuery = nullptr;
 
 	UPROPERTY(EditAnywhere, Category = "Spawning")
-	float minDist;
+	float minDist = 0;
 
 	UPROPERTY(EditAnywhere, Category = "Spawning")
-	float maxDist;
+	float maxDist = 0;
 
 	UPROPERTY(EditAnywhere, Category = "Spawning")
-	float desiredDist;
+	float desiredDist = 0;
 };

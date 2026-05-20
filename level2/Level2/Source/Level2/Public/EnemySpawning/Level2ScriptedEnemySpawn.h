@@ -15,9 +15,9 @@ struct FLevel2Spawn
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
-	TSoftClassPtr<ALevel2EnemyCharacter> enemy;
+	TSoftClassPtr<ALevel2EnemyCharacter> enemy = nullptr;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawning")
-	FVector position;
+	FVector position = {};
 };
 
 /**

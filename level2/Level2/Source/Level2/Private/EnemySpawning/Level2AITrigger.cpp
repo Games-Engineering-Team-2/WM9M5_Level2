@@ -107,6 +107,8 @@ void ALevel2AITrigger::Apply()
 
 void ALevel2AITrigger::BeginPlay()
 {
+    Super::BeginPlay();
+
     OnActorBeginOverlap.AddDynamic(this, &ALevel2AITrigger::OnOverlapBegin);
 }
 

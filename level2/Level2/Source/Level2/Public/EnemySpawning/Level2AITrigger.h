@@ -8,7 +8,6 @@
 #include "EnemySpawning/Level2SpawnProfile.h"
 #include "EnemySpawning/Level2ScriptedEnemySpawn.h"
 #include "EnemySpawning/Level2SpawnRegion.h"
-
 #include "Level2AITrigger.generated.h"
 
 USTRUCT()
