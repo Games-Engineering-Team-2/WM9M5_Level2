@@ -5,6 +5,8 @@
 #include "EnemySpawning/Level2EnemySpawnSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 
+#define ASYNCSPAWNS
+
 ALevel2AITrigger::ALevel2AITrigger() : ATriggerBox()
 {
 }
@@ -25,6 +27,42 @@ void ALevel2AITrigger::Apply()
         ULevel2EnemySpawnSubsystem* spawnSubsystem = world->GetSubsystem<ULevel2EnemySpawnSubsystem>();
         if (spawnSubsystem)
         {
+#ifdef ASYNCSPAWNS
+            if (modifyAmbientRegion && ambientRegion.IsValid())
+            {
+                if (GEngine)
+                    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Updating ambient region"));
+                spawnSubsystem->updateAmbientRegionAsync(ambientRegion);
+            }
+
+            if (modifyAmbientProfile && ambientProfile.IsValid())
+            {
+                if (GEngine)
+                    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Updating ambient profile"));
+                spawnSubsystem->updateAmbientProfileAsync(ambientProfile);
+            }
+
+            for (auto& scriptedSpawn : scriptedSpawns)
+            {
+                if (GEngine)
+                    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Handling scripted spawns"));
+                spawnSubsystem->handleScriptedSpawnsAsync(scriptedSpawn.spawn, scriptedSpawn.region);
+            }
+
+            for (auto& regionChange : regionChanges)
+            {
+                if (GEngine)
+                    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Updating region"));
+                spawnSubsystem->updateRegionAsync(regionChange.region, regionChange.profile, regionChange.startingSpawns);
+            }
+
+            for (auto& enemyToPreload : enemiesToPreload)
+            {
+                if (GEngine)
+                    GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Preloading enemy"));
+                spawnSubsystem->preloadEnemyType(enemyToPreload);
+            }
+#else
             if (modifyAmbientRegion && ambientRegion.IsValid())
             {
                 ambientRegion.LoadSynchronous();
@@ -62,6 +100,7 @@ void ALevel2AITrigger::Apply()
                 else if (regionChange.profile.IsNull())
                     spawnSubsystem->stopSpawning(regionChange.region.Get());
             }
+#endif
         }
     }
 }
@@ -70,3 +109,7 @@ void ALevel2AITrigger::BeginPlay()
 {
     OnActorBeginOverlap.AddDynamic(this, &ALevel2AITrigger::OnOverlapBegin);
 }
+
+#ifdef ASYNCSPAWNS
+#undef ASYNCSPAWNS
+#endif

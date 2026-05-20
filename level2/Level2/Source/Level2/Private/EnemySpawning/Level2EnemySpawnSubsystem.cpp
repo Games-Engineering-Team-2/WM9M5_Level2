@@ -125,7 +125,24 @@ void ULevel2EnemySpawnSubsystem::spawnCluster(unsigned int clusterSize, TWeakObj
 
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
-                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(indexes[i]), regionID);
+                auto name = chosenTypes[i].GetUniqueID();
+                if (thisPtr->loadedAssets.Contains(name))
+                    thisPtr->spawnEnemy(thisPtr->loadedAssets[name], result->GetItemAsLocation(i), 0);
+                else
+                {
+                    FVector location = result->GetItemAsLocation(i);
+                    auto loadLambda = [weakThis, name, location]()
+                        {
+                            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+                            if (!thisPtr)
+                                return;
+
+                            thisPtr->handlePreloadedEnemy(name);
+                            thisPtr->spawnEnemy(thisPtr->loadedAssets[name], location, 0);
+                        };
+                    thisPtr->loadingAssets.Add(name, chosenTypes[i]);
+                    thisPtr->streamableManager.RequestAsyncLoad(name, FStreamableDelegate::CreateLambda(loadLambda));
+                }
             }
         };
 
@@ -156,16 +173,33 @@ void ULevel2EnemySpawnSubsystem::spawnAmbientCluster(unsigned int clusterSize)
     request.SetFloatParam(FName("DesiredDist"), ambientRegionData->desiredDist);
 
     TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
+
     auto handleQueryResult = [chosenTypes, weakThis, &activeRegion](TSharedPtr<FEnvQueryResult> result)
         {
             ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
             if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
                 return;
 
-            TArray<FVector> locations;
             for (int i = 0; i < chosenTypes.Num(); i++)
             {
-                thisPtr->spawnEnemy(chosenTypes[i].LoadSynchronous(), result->GetItemAsLocation(i), 0);
+                auto name = chosenTypes[i].GetUniqueID();
+                if (thisPtr->loadedAssets.Contains(name))
+                    thisPtr->spawnEnemy(thisPtr->loadedAssets[name], result->GetItemAsLocation(i), 0);
+                else
+                {
+                    FVector location = result->GetItemAsLocation(i);
+                    auto loadLambda = [weakThis, name, location]()
+                        {
+                            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+                            if (!thisPtr)
+                                return;
+
+                            thisPtr->handlePreloadedEnemy(name);
+                            thisPtr->spawnEnemy(thisPtr->loadedAssets[name], location, 0);
+                        };
+                    thisPtr->loadingAssets.Add(name, chosenTypes[i]);
+                    thisPtr->streamableManager.RequestAsyncLoad(name, FStreamableDelegate::CreateLambda(loadLambda));
+                }
             }
         };
 
@@ -222,6 +256,18 @@ void ULevel2EnemySpawnSubsystem::handleRegionTimer(TWeakObjectPtr<ALevel2SpawnRe
     }
 }
 
+void ULevel2EnemySpawnSubsystem::handlePreloadedEnemy(FSoftObjectPath loadedEnemy)
+{
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Preloaded ") + loadedEnemy.GetAssetName());
+    }
+
+    if (!loadedAssets.Contains(loadedEnemy))
+        loadedAssets.Add(loadedEnemy, loadingAssets[loadedEnemy].Get());
+    loadingAssets.Remove(loadedEnemy);
+}
+
 APawn* ULevel2EnemySpawnSubsystem::getPlayerPtr()
 {
     if (!cachedPlayerPtr.IsValid())
@@ -255,6 +301,24 @@ void ULevel2EnemySpawnSubsystem::updateAmbientRegion(ULevel2EnemyRegionData* reg
         stopAmbientSpawning();
 }
 
+void ULevel2EnemySpawnSubsystem::updateAmbientRegionAsync(TSoftObjectPtr<ULevel2EnemyRegionData> region)
+{
+    if (region.IsNull())
+        return;
+
+    TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
+    auto lambda = [region, weakThis]()
+        {
+            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+            if (!thisPtr)
+                return;
+
+            if (region.IsValid())
+                thisPtr->updateAmbientRegion(region.Get());
+        };
+    streamableManager.RequestAsyncLoad(region.GetUniqueID(), FStreamableDelegate::CreateLambda(lambda));
+}
+
 void ULevel2EnemySpawnSubsystem::updateAmbientProfile(ULevel2SpawnProfile* profile)
 {
     loadedRegions[0].spawnProfile = profile;
@@ -271,6 +335,24 @@ void ULevel2EnemySpawnSubsystem::updateAmbientProfile(ULevel2SpawnProfile* profi
         startAmbientSpawning();
     else
         stopAmbientSpawning();
+}
+
+void ULevel2EnemySpawnSubsystem::updateAmbientProfileAsync(TSoftObjectPtr<ULevel2SpawnProfile> profile)
+{
+    if (profile.IsNull())
+        return;
+
+    TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
+    auto lambda = [profile, weakThis]()
+        {
+            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+            if (!thisPtr)
+                return;
+
+            if (profile.IsValid())
+                thisPtr->updateAmbientProfile(profile.Get());
+        };
+    streamableManager.RequestAsyncLoad(profile.GetUniqueID(), FStreamableDelegate::CreateLambda(lambda));
 }
 
 void ULevel2EnemySpawnSubsystem::updateAmbientSpawns(ULevel2EnemyRegionData* region, ULevel2SpawnProfile* profile)
@@ -290,18 +372,44 @@ void ULevel2EnemySpawnSubsystem::updateRegion(ALevel2SpawnRegion* region, ULevel
     getOrCreateRegion(region).spawnProfile = profile;
     startSpawning(region);
 
-    for (auto& enemyType : profile->enemyWeights)
-    {
-        preloadEnemyType(enemyType.Key);
-    }
-
     if (startingSpawns > 0)
         spawnCluster(startingSpawns, region, true);
+}
+
+void ULevel2EnemySpawnSubsystem::updateRegionAsync(TWeakObjectPtr<ALevel2SpawnRegion> region, TSoftObjectPtr<ULevel2SpawnProfile> profile, int32 startingSpawns)
+{
+    if (!region.IsValid())
+        return;
+
+    TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
+    auto lambda = [region, profile, startingSpawns, weakThis]()
+        {
+            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+            if (!thisPtr)
+                return;
+
+            if (profile.IsValid())
+                thisPtr->updateRegion(region.Get(), profile.Get(), startingSpawns);
+        };
+    if (profile.IsNull())
+        stopSpawning(region.Get());
+    else
+        streamableManager.RequestAsyncLoad(profile.GetUniqueID(), FStreamableDelegate::CreateLambda(lambda));
 }
 
 void ULevel2EnemySpawnSubsystem::preloadEnemyType(TSoftClassPtr<ALevel2EnemyCharacter> type)
 {
     //TODO: implement preloading
+    auto name = type.GetUniqueID();
+    if (!loadingAssets.Contains(name) && !loadedAssets.Contains(name))
+    {
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::White, FString("Preloading ") + name.GetAssetName());
+        }
+        loadingAssets.Add(name, type);
+        streamableManager.RequestAsyncLoad(type.ToSoftObjectPath(), FStreamableDelegate::CreateUObject(this, &ULevel2EnemySpawnSubsystem::handlePreloadedEnemy, name));
+    }
 }
 
 void ULevel2EnemySpawnSubsystem::handleAmbientScriptedSpawns(ULevel2ScriptedEnemySpawn* data)
@@ -317,6 +425,26 @@ void ULevel2EnemySpawnSubsystem::handleRegionScriptedSpawns(ULevel2ScriptedEnemy
     handleScriptedSpawns(data, getOrCreateRegion(region));
 }
 
+void ULevel2EnemySpawnSubsystem::handleScriptedSpawnsAsync(TSoftObjectPtr<ULevel2ScriptedEnemySpawn> data, TWeakObjectPtr<ALevel2SpawnRegion> region)
+{
+    TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
+    auto lambda = [data, region, weakThis]()
+        {
+            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+            if (!thisPtr)
+                return;
+
+            if (data.IsValid())
+            {
+                if (region.IsValid())
+                    thisPtr->handleRegionScriptedSpawns(data.Get(), region.Get());
+                else
+                    thisPtr->handleAmbientScriptedSpawns(data.Get());
+            }
+        };
+    streamableManager.RequestAsyncLoad(data.GetUniqueID(), FStreamableDelegate::CreateLambda(lambda));
+}
+
 void ULevel2EnemySpawnSubsystem::handleScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ActiveRegion& region)
 {
     if (triggeredSpawns.Contains(data))
@@ -327,8 +455,7 @@ void ULevel2EnemySpawnSubsystem::handleScriptedSpawns(ULevel2ScriptedEnemySpawn*
     triggeredSpawns.Add(data);
     for (auto& instance : data->spawns)
     {
-        TSubclassOf<ALevel2EnemyCharacter> loadedClass = instance.enemy.LoadSynchronous();
-        if (!loadedClass)
+        if (instance.enemy.IsNull())
             continue;
 
         FEnvQueryRequest request{ data->spawnQuery, getPlayerPtr()};
@@ -337,14 +464,32 @@ void ULevel2EnemySpawnSubsystem::handleScriptedSpawns(ULevel2ScriptedEnemySpawn*
         request.SetFloatParam("z", instance.position[2]);
         TWeakObjectPtr<ULevel2EnemySpawnSubsystem> weakThis(this);
 
-        auto handleQueryResult = [loadedClass, weakThis, regionID](TSharedPtr<FEnvQueryResult> result)
+        auto enemy = instance.enemy;
+
+        auto handleQueryResult = [enemy, weakThis, regionID](TSharedPtr<FEnvQueryResult> result)
             {
                 ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
                 if (!thisPtr || !result.IsValid() || !result->IsSuccessful())
                     return;
 
-                TArray<FVector> locations;
-                thisPtr->spawnEnemy(loadedClass, result->GetItemAsLocation(0), regionID);
+                FVector location = result->GetItemAsLocation(0);
+
+                auto name = enemy.GetUniqueID();
+                if (thisPtr->loadedAssets.Contains(name))
+                    thisPtr->spawnEnemy(enemy.Get(), location, regionID);
+                else
+                {
+                    auto spawnLambda = [location, regionID, enemy, weakThis]()
+                        {
+                            ULevel2EnemySpawnSubsystem* thisPtr = weakThis.Get();
+                            if (!thisPtr)
+                                return;
+                            thisPtr->handlePreloadedEnemy(enemy.GetUniqueID());
+                            thisPtr->spawnEnemy(enemy.Get(), location, regionID);
+                        };
+                    thisPtr->loadingAssets.Add(name, enemy);
+                    thisPtr->streamableManager.RequestAsyncLoad(name, FStreamableDelegate::CreateLambda(spawnLambda));
+                }
             };
 
         request.Execute(EEnvQueryRunMode::SingleResult, FQueryFinishedSignature::CreateLambda(handleQueryResult));
@@ -512,4 +657,42 @@ void ULevel2EnemySpawnSubsystem::Initialize(FSubsystemCollectionBase& Collection
     regionToInt = {};
     regionCount = 0;
     loadedRegions.Add({0});
+}
+
+void ULevel2EnemySpawnSubsystem::Deinitialize()
+{
+    intToRegion = {};
+    regionToInt = {};
+    regionCount = 0;
+}
+
+void ULevel2EnemySpawnSubsystem::reset()
+{
+    intToRegion = {};
+    regionToInt = {};
+    regionCount = 0;
+
+    stopAmbientSpawning();
+    for (auto& region : regionMap)
+    {
+        if (region.Key.IsValid())
+            stopSpawning(region.Key.Get());
+    }
+
+    for (auto& enemy : enemySet)
+    {
+        if (enemy.IsValid())
+            enemy->EndSelf();
+    }
+
+    cachedPlayerPtr = nullptr;
+    ambientRegionData = nullptr;
+    regionMap.Empty();
+    triggeredSpawns.Empty();
+    loadedRegions.Empty();
+    enemySet.Empty();
+    enemyRegions.Empty();
+    enemyCountByType.Empty();
+
+    loadedRegions.Add({ 0 });
 }

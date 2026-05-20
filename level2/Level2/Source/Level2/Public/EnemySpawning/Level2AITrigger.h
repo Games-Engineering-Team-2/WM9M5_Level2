@@ -67,6 +67,9 @@ public:
     UPROPERTY(EditAnywhere, Category = "Spawning")
     TArray<FRegionChange> regionChanges;
 
+    UPROPERTY(EditAnywhere, Category = "Spawning")
+    TArray<TSoftClassPtr<ALevel2EnemyCharacter>> enemiesToPreload;
+
 protected:
 
     UFUNCTION()

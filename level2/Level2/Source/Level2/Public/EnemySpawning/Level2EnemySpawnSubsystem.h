@@ -35,6 +35,10 @@ class LEVEL2_API ULevel2EnemySpawnSubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 
 private:
+	FStreamableManager streamableManager;
+	TMap<FSoftObjectPath, TSubclassOf<ALevel2EnemyCharacter>> loadedAssets;
+	TMap<FSoftObjectPath, TSoftClassPtr<ALevel2EnemyCharacter>> loadingAssets;
+
 	TWeakObjectPtr<APawn> cachedPlayerPtr;
 	APawn* getPlayerPtr();
 
@@ -68,14 +72,18 @@ private:
 	void handleAmbientTimer();
 	void handleRegionTimer(TWeakObjectPtr<ALevel2SpawnRegion> region);
 
-	void preloadEnemyType(TSoftClassPtr<ALevel2EnemyCharacter> type);
+	void handlePreloadedEnemy(FSoftObjectPath loadedEnemy);
 
 public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void updateAmbientRegion(ULevel2EnemyRegionData* region);
 
+	void updateAmbientRegionAsync(TSoftObjectPtr<ULevel2EnemyRegionData> region);
+
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void updateAmbientProfile(ULevel2SpawnProfile* profile);
+
+	void updateAmbientProfileAsync(TSoftObjectPtr<ULevel2SpawnProfile> profile);
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void updateAmbientSpawns(ULevel2EnemyRegionData* region, ULevel2SpawnProfile* profile);
@@ -83,11 +91,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void updateRegion(ALevel2SpawnRegion* region, ULevel2SpawnProfile* profile, int32 startingSpawns);
 
+	void updateRegionAsync(TWeakObjectPtr<ALevel2SpawnRegion> region, TSoftObjectPtr<ULevel2SpawnProfile> profile, int32 startingSpawns);
+
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void handleAmbientScriptedSpawns(ULevel2ScriptedEnemySpawn* data);
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void handleRegionScriptedSpawns(ULevel2ScriptedEnemySpawn* data, ALevel2SpawnRegion* region);
+
+	void handleScriptedSpawnsAsync(TSoftObjectPtr<ULevel2ScriptedEnemySpawn> data, TWeakObjectPtr<ALevel2SpawnRegion> region);
 
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void pauseSpawning(bool newState);
@@ -107,6 +119,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Spawning")
 	void cleanupEnemies(int32 cleanupRadius = 2000);
 
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void preloadEnemyType(TSoftClassPtr<ALevel2EnemyCharacter> type);
+
 	void enemyDied(TWeakObjectPtr<ALevel2EnemyCharacter> enemy);
 
 	const TSet<TWeakObjectPtr<ALevel2EnemyCharacter>>& getAllEnemies();
@@ -114,4 +129,9 @@ public:
 	static TWeakObjectPtr<ALevel2SpawnRegion> getRegion(int32 index);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
+	virtual void Deinitialize() override;
+
+	UFUNCTION(BlueprintCallable, Category = "Spawning")
+	void reset();
 };
