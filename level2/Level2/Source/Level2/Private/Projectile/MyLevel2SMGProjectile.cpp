@@ -7,6 +7,8 @@
 #include "GameplayEffectTypes.h"
 #include "AbilitySystemComponent.h"
 #include "DrawDebugHelpers.h"
+#include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
 
 void AMyLevel2SMGProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
@@ -35,8 +37,43 @@ void AMyLevel2SMGProjectile::OnProjectileHit(UPrimitiveComponent* HitComp, AActo
 		}
 	}
 
-	DrawDebugSphere(GetWorld(),Hit.ImpactPoint,12.f,16,FColor::Red,false,3.f);
-	DrawDebugLine(GetWorld(),Hit.TraceStart,Hit.ImpactPoint,FColor::Green,false,3.f,0,2.f);
-	SpawnImpactParticleEffect(Hit);
+	//DrawDebugSphere(GetWorld(),Hit.ImpactPoint,12.f,16,FColor::Red,false,3.f);
+	//DrawDebugLine(GetWorld(),Hit.TraceStart,Hit.ImpactPoint,FColor::Green,false,3.f,0,2.f);
+	SpawnSMGImpactParticleEffect(Hit, OtherActor);
 	Destroy();
+}
+
+void AMyLevel2SMGProjectile::SpawnSMGImpactParticleEffect(const FHitResult& Hit, AActor* OtherActor) const
+{
+	const bool bHitPawn = OtherActor && OtherActor->IsA<APawn>();
+	if (!bHitPawn || !PawnImpactParticleEffect)
+	{
+		SpawnImpactParticleEffect(Hit);
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	FVector SpawnLocation = FVector(Hit.ImpactPoint);
+	if (SpawnLocation.IsNearlyZero())
+	{
+		SpawnLocation = GetActorLocation();
+	}
+
+	const FRotator SpawnRotation = Hit.ImpactNormal.IsNearlyZero()
+		? GetActorRotation()
+		: Hit.ImpactNormal.Rotation();
+
+	UGameplayStatics::SpawnEmitterAtLocation(
+		World,
+		PawnImpactParticleEffect,
+		SpawnLocation,
+		SpawnRotation,
+		PawnImpactParticleScale,
+		true
+	);
 }
