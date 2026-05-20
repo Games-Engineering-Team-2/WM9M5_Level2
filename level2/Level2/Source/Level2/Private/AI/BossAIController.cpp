@@ -86,6 +86,19 @@ void ABossAIController::OnPossess(APawn* InPawn)
 
 		UE_LOG(LogBossAI, Log, TEXT("BossAIController possessed %s, rotation config applied"), *BossChar->GetName());
 	}
+
+	// Boss is a heavyweight enemy: full 360° vision and wider sight radius.
+	// Parent's ConfigureSense was already called with narrower FOV; re-configure to override.
+	if (SightConfig)
+	{
+		SightConfig->PeripheralVisionAngleDegrees = 180.f;  // ±180° = 360° total
+		SightConfig->SightRadius = 3500.f;
+		SightConfig->LoseSightRadius = 5000.f;
+		if (AIPerceptionComp)
+		{
+			AIPerceptionComp->ConfigureSense(*SightConfig);
+		}
+	}
 }
 
 void ABossAIController::Tick(float DeltaTime)
